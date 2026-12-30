@@ -40,6 +40,7 @@ abstract final class AppRoutes {
   static const String adminUsers = '/admin/users';
   static const String adminMentors = '/admin/mentors';
   static const String adminSessions = '/admin/sessions';
+  static const String adminReports = '/admin/reports';
   static const String adminSettings = '/admin/settings';
 
   static bool isAdminRoute(String location) =>

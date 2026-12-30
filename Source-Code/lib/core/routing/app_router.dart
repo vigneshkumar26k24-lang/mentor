@@ -6,8 +6,10 @@ import 'package:mentorio/app/app_shell_page.dart';
 import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/routing/app_routes.dart';
+import 'package:mentorio/features/admin/presentation/controllers/admin_controller.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_dashboard_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_mentors_screen.dart';
+import 'package:mentorio/features/admin/presentation/screens/admin_reports_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_sessions_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_users_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/admin_login_screen.dart';
@@ -515,13 +517,32 @@ abstract final class AppRouter {
                   path: AppRoutes.adminDashboard,
                   builder: (context, state) {
                     return AdminDashboardScreen(
+                      adminController: context.read<AdminController>(),
+                      mentorsController: context.read<MentorsController>(),
+                      sessionsController: context.read<SessionsController>(),
                       onManageUsers: () => context.go(AppRoutes.adminUsers),
                       onManageMentors: () =>
                           context.go(AppRoutes.adminMentors),
                       onManageSessions: () =>
                           context.go(AppRoutes.adminSessions),
+                      onOpenReports: () => context.go(AppRoutes.adminReports),
                     );
                   },
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: 'reports',
+                      builder: (context, state) {
+                        return AdminReportsScreen(
+                          adminController: context.read<AdminController>(),
+                          mentorsController: context.read<MentorsController>(),
+                          sessionsController:
+                              context.read<SessionsController>(),
+                          tasksController: context.read<TasksController>(),
+                          onBack: () => context.go(AppRoutes.adminDashboard),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -529,7 +550,9 @@ abstract final class AppRouter {
               routes: <RouteBase>[
                 GoRoute(
                   path: AppRoutes.adminUsers,
-                  builder: (context, state) => const AdminUsersScreen(),
+                  builder: (context, state) => AdminUsersScreen(
+                    adminController: context.read<AdminController>(),
+                  ),
                 ),
               ],
             ),
@@ -540,6 +563,7 @@ abstract final class AppRouter {
                   builder: (context, state) {
                     return AdminMentorsScreen(
                       controller: context.read<MentorsController>(),
+                      adminController: context.read<AdminController>(),
                     );
                   },
                 ),
@@ -552,6 +576,7 @@ abstract final class AppRouter {
                   builder: (context, state) {
                     return AdminSessionsScreen(
                       controller: context.read<SessionsController>(),
+                      adminController: context.read<AdminController>(),
                     );
                   },
                 ),

@@ -6,6 +6,7 @@ import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/services/logger_service.dart';
 import 'package:mentorio/core/services/notification_service.dart';
 import 'package:mentorio/core/services/storage_service.dart';
+import 'package:mentorio/features/admin/presentation/controllers/admin_controller.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/data/datasources/mentor_local_datasource.dart';
 import 'package:mentorio/features/mentors/data/repositories/mentor_firestore_repository.dart';
@@ -73,6 +74,7 @@ class AppDependencies {
     required this.agendaController,
     required this.tasksController,
     required this.notificationsController,
+    required this.adminController,
   });
 
   factory AppDependencies.create({
@@ -166,6 +168,14 @@ class AppDependencies {
       roleController: resolvedRoleController,
     );
 
+    final notificationsController = NotificationsController(
+      notificationRepository: notificationRepository,
+      storage: resolvedStorage,
+      notificationService: resolvedNotifications,
+      authController: resolvedAuthController,
+      logger: resolvedLogger,
+    );
+
     return AppDependencies(
       config: resolvedConfig,
       logger: resolvedLogger,
@@ -226,11 +236,10 @@ class AppDependencies {
         saveTaskUseCase: saveTaskUseCase,
         authController: resolvedAuthController,
       ),
-      notificationsController: NotificationsController(
-        notificationRepository: notificationRepository,
-        storage: resolvedStorage,
-        notificationService: resolvedNotifications,
-        authController: resolvedAuthController,
+      notificationsController: notificationsController,
+      adminController: AdminController(
+        firebaseService: resolvedFirebase,
+        notificationsController: notificationsController,
         logger: resolvedLogger,
       ),
     );
@@ -263,6 +272,7 @@ class AppDependencies {
   final AgendaController agendaController;
   final TasksController tasksController;
   final NotificationsController notificationsController;
+  final AdminController adminController;
 
   void dispose() {
     roleController.dispose();
@@ -277,6 +287,7 @@ class AppDependencies {
     agendaController.dispose();
     tasksController.dispose();
     notificationsController.dispose();
+    adminController.dispose();
     firebaseService.dispose();
   }
 }
