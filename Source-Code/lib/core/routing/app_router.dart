@@ -10,8 +10,10 @@ import 'package:mentorio/features/admin/presentation/screens/admin_sessions_scre
 import 'package:mentorio/features/admin/presentation/screens/admin_users_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/admin_login_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/auth_entry_screen.dart';
+import 'package:mentorio/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/login_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/register_screen.dart';
+import 'package:mentorio/features/auth/presentation/screens/verify_email_screen.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/home/presentation/screens/home_screen.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
@@ -76,8 +78,15 @@ abstract final class AppRouter {
         GoRoute(
           path: AppRoutes.splash,
           builder: (context, state) {
+            final auth = context.read<AuthController>();
             return SplashScreen(
               onboardingController: context.read<OnboardingController>(),
+              hasPersistedSession: auth.hasPersistedSession,
+              onContinueToApp: () => context.go(
+                roleController.isAdmin
+                    ? AppRoutes.adminDashboard
+                    : AppRoutes.home,
+              ),
               onContinueToOnboarding: () => context.go(AppRoutes.onboarding),
               onContinueToLogin: () => context.go(AppRoutes.authEntry),
             );
@@ -111,6 +120,7 @@ abstract final class AppRouter {
               onAuthenticated: (_) => context.go(AppRoutes.home),
               onNavigateToRegister: () => context.go(AppRoutes.register),
               onNavigateToAdminLogin: () => context.go(AppRoutes.adminLogin),
+              onForgotPassword: () => context.go(AppRoutes.forgotPassword),
               onViewOnboarding: () => context.go(AppRoutes.onboarding),
             );
           },
@@ -122,6 +132,7 @@ abstract final class AppRouter {
               authController: context.read<AuthController>(),
               onAuthenticated: (_) => context.go(AppRoutes.adminDashboard),
               onNavigateToUserLogin: () => context.go(AppRoutes.login),
+              onForgotPassword: () => context.go(AppRoutes.forgotPassword),
               onNavigateToAuthEntry: () => context.go(AppRoutes.authEntry),
             );
           },
@@ -129,10 +140,40 @@ abstract final class AppRouter {
         GoRoute(
           path: AppRoutes.register,
           builder: (context, state) {
+            final auth = context.read<AuthController>();
             return RegisterScreen(
-              authController: context.read<AuthController>(),
-              onAccountCreated: (_) => context.go(AppRoutes.home),
+              authController: auth,
+              onAccountCreated: (_) => context.go(
+                auth.isFirebaseConfigured && !auth.isEmailVerified
+                    ? AppRoutes.verifyEmail
+                    : AppRoutes.home,
+              ),
               onNavigateToLogin: () => context.go(AppRoutes.login),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.forgotPassword,
+          builder: (context, state) {
+            final initialEmail = state.uri.queryParameters['email'] ?? '';
+            return ForgotPasswordScreen(
+              authController: context.read<AuthController>(),
+              initialEmail: initialEmail,
+              onBackToLogin: () => context.go(AppRoutes.login),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.verifyEmail,
+          builder: (context, state) {
+            return VerifyEmailScreen(
+              authController: context.read<AuthController>(),
+              onContinue: () => context.go(
+                roleController.isAdmin
+                    ? AppRoutes.adminDashboard
+                    : AppRoutes.home,
+              ),
+              onSignedOut: () => context.go(AppRoutes.authEntry),
             );
           },
         ),

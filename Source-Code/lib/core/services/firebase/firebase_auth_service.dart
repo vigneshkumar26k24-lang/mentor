@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/errors/failures.dart';
 import 'package:mentorio/core/errors/result.dart';
@@ -28,6 +29,104 @@ class FirebaseAuthService {
   User? get currentUser => _auth.currentUser;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
+
+  /// Configures persistent local authentication sessions on Web.
+  /// Android already persists Firebase Auth sessions natively across restarts.
+  Future<void> configurePersistence() async {
+    if (!kIsWeb) {
+      return;
+    }
+    try {
+      await _auth.setPersistence(Persistence.LOCAL);
+      _logger.debug(
+        'Firebase Auth Web persistence set to LOCAL.',
+        tag: 'FirebaseAuthService',
+      );
+    } on Exception catch (error, stackTrace) {
+      _logger.warning(
+        'Could not set Web auth persistence: $error',
+        tag: 'FirebaseAuthService',
+      );
+      _logger.debug(stackTrace.toString(), tag: 'FirebaseAuthService');
+    }
+  }
+
+  /// Sends a verification email to [user] (or the currently signed-in user).
+  Future<Result<void>> sendEmailVerification([User? user]) async {
+    final target = user ?? _auth.currentUser;
+    if (target == null) {
+      return const ErrorResult<void>(
+        AuthFailure(
+          message: 'Please sign in before requesting a verification email.',
+          code: 'no-current-user',
+        ),
+      );
+    }
+
+    try {
+      await target.sendEmailVerification();
+      return const Success<void>(null);
+    } on FirebaseAuthException catch (error, stackTrace) {
+      _logger.warning(
+        'Email verification send failed: ${error.code}',
+        tag: 'FirebaseAuthService',
+      );
+      _logger.debug(stackTrace.toString(), tag: 'FirebaseAuthService');
+      return ErrorResult<void>(
+        AuthFailure(
+          message: _mapAuthErrorMessage(error.code),
+          code: error.code,
+        ),
+      );
+    } on Exception catch (error, stackTrace) {
+      _logger.error(
+        'Unexpected email verification error',
+        tag: 'FirebaseAuthService',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const ErrorResult<void>(
+        AuthFailure(
+          message: 'Unable to send verification email. Please try again.',
+        ),
+      );
+    }
+  }
+
+  /// Reloads the currently signed-in user from Firebase servers so fields such
+  /// as `emailVerified` reflect the latest state.
+  Future<Result<User?>> reloadCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      return const Success<User?>(null);
+    }
+    try {
+      await user.reload();
+      return Success<User?>(_auth.currentUser);
+    } on FirebaseAuthException catch (error, stackTrace) {
+      _logger.warning(
+        'User reload failed: ${error.code}',
+        tag: 'FirebaseAuthService',
+      );
+      _logger.debug(stackTrace.toString(), tag: 'FirebaseAuthService');
+      return ErrorResult<User?>(
+        AuthFailure(
+          message: _mapAuthErrorMessage(error.code),
+          code: error.code,
+        ),
+      );
+    } on Exception catch (error, stackTrace) {
+      _logger.error(
+        'Unexpected user reload error',
+        tag: 'FirebaseAuthService',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return const ErrorResult<User?>(
+        AuthFailure(message: 'Unable to refresh your account status.'),
+      );
+    }
+  }
 
   Future<Result<User>> signInWithEmailAndPassword({
     required String email,
@@ -231,6 +330,11 @@ class FirebaseAuthService {
       'web-context-cancelled' => 'Sign-in was cancelled. Please try again.',
       'user-token-expired' || 'invalid-user-token' =>
         'Your session has expired. Please sign in again.',
+      'expired-action-code' =>
+        'This link has expired. Please request a new email.',
+      'invalid-action-code' =>
+        'This link is invalid or has already been used.',
+      'missing-email' => 'Enter your email address to continue.',
       'app-not-authorized' =>
         'This app is not authorized to use Firebase Authentication.',
       'admin-restricted-operation' =>

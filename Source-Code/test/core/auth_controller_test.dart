@@ -87,13 +87,30 @@ void main() {
         'firebase-not-configured',
       );
     });
+
+    test('returns clear results for verification and logout in demo mode',
+        () async {
+      expect(authController.hasPersistedSession, isFalse);
+      expect(authController.isEmailVerified, isTrue);
+
+      final sendResult = await authController.sendEmailVerification();
+      expect(sendResult, isA<ErrorResult<void>>());
+
+      final refreshResult = await authController.refreshEmailVerification();
+      expect(refreshResult, isA<Success<bool>>());
+
+      final signOutResult = await authController.signOut();
+      expect(signOutResult, isA<Success<void>>());
+    });
   });
 
   group('Separate authentication routes', () {
-    test('user and admin login routes are public and distinct', () {
+    test('user, admin login, recovery, and verification routes are public', () {
       expect(AppRoutes.isPublicRoute(AppRoutes.authEntry), isTrue);
       expect(AppRoutes.isPublicRoute(AppRoutes.login), isTrue);
       expect(AppRoutes.isPublicRoute(AppRoutes.adminLogin), isTrue);
+      expect(AppRoutes.isPublicRoute(AppRoutes.forgotPassword), isTrue);
+      expect(AppRoutes.isPublicRoute(AppRoutes.verifyEmail), isTrue);
       expect(AppRoutes.isAdminRoute(AppRoutes.adminLogin), isFalse);
       expect(AppRoutes.isAdminRoute(AppRoutes.adminDashboard), isTrue);
       expect(AppRoutes.login, isNot(AppRoutes.adminLogin));

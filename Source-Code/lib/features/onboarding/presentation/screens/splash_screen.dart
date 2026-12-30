@@ -13,6 +13,8 @@ class SplashScreen extends StatefulWidget {
     required this.onboardingController,
     required this.onContinueToOnboarding,
     required this.onContinueToLogin,
+    this.hasPersistedSession = false,
+    this.onContinueToApp,
     this.displayDuration = const Duration(milliseconds: 1800),
     super.key,
   });
@@ -20,6 +22,8 @@ class SplashScreen extends StatefulWidget {
   final OnboardingController onboardingController;
   final VoidCallback onContinueToOnboarding;
   final VoidCallback onContinueToLogin;
+  final bool hasPersistedSession;
+  final VoidCallback? onContinueToApp;
   final Duration displayDuration;
 
   @override
@@ -69,6 +73,10 @@ class _SplashScreenState extends State<SplashScreen>
     }
     _navigated = true;
     _navigationTimer?.cancel();
+    if (widget.hasPersistedSession && widget.onContinueToApp != null) {
+      widget.onContinueToApp!();
+      return;
+    }
     if (widget.onboardingController.isCompleted) {
       widget.onContinueToLogin();
     } else {

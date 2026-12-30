@@ -21,6 +21,7 @@ class AdminLoginScreen extends StatefulWidget {
     required this.onAuthenticated,
     required this.onNavigateToUserLogin,
     required this.onNavigateToAuthEntry,
+    this.onForgotPassword,
     super.key,
   });
 
@@ -28,6 +29,7 @@ class AdminLoginScreen extends StatefulWidget {
   final ValueChanged<UserRole> onAuthenticated;
   final VoidCallback onNavigateToUserLogin;
   final VoidCallback onNavigateToAuthEntry;
+  final VoidCallback? onForgotPassword;
 
   @override
   State<AdminLoginScreen> createState() => _AdminLoginScreenState();
@@ -198,11 +200,18 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         child: TextButton(
                           onPressed: _isSubmitting
                               ? null
-                              : () => showForgotPasswordDialog(
-                                    context: context,
-                                    authController: widget.authController,
-                                    initialEmail: _emailController.text.trim(),
-                                  ),
+                              : () {
+                                  if (widget.onForgotPassword != null) {
+                                    widget.onForgotPassword!();
+                                  } else {
+                                    showForgotPasswordDialog(
+                                      context: context,
+                                      authController: widget.authController,
+                                      initialEmail:
+                                          _emailController.text.trim(),
+                                    );
+                                  }
+                                },
                           child: const Text('Forgot password?'),
                         ),
                       ),

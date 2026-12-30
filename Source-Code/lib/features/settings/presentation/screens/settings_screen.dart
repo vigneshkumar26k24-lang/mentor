@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_constants.dart';
+import 'package:mentorio/core/errors/result.dart';
 import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
@@ -203,16 +204,53 @@ class SettingsScreen extends StatelessWidget {
                                 : 'Active workspace: ${roleController.role.label}. Sign out to switch accounts.',
                             style: textTheme.bodyMedium,
                           ),
-                          const SizedBox(height: AppSpacing.lg),
+                          if (authController.isFirebaseConfigured &&
+                              !authController.isEmailVerified) ...<Widget>[
+                            const SizedBox(height: AppSpacing.md),
+                            AppButton(
+                              label: 'Verify Email Address',
+                              icon: Icons.mark_email_unread_outlined,
+                              variant: AppButtonVariant.tonal,
+                              isExpanded: true,
+                              onPressed: () =>
+                                  context.go(AppRoutes.verifyEmail),
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.md),
+                          AppButton(
+                            label: 'Reset Password',
+                            icon: Icons.lock_reset_rounded,
+                            variant: AppButtonVariant.text,
+                            isExpanded: true,
+                            onPressed: () =>
+                                context.go(AppRoutes.forgotPassword),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
                           AppButton(
                             label: 'Sign Out & Switch Account',
                             icon: Icons.logout_rounded,
                             variant: AppButtonVariant.outlined,
                             isExpanded: true,
                             onPressed: () async {
-                              await authController.signOut();
-                              if (context.mounted) {
-                                context.go(AppRoutes.authEntry);
+                              final messenger = ScaffoldMessenger.of(context);
+                              final result = await authController.signOut();
+                              if (!context.mounted) {
+                                return;
+                              }
+                              switch (result) {
+                                case Success<void>():
+                                  messenger.showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'You have been signed out successfully.',
+                                      ),
+                                    ),
+                                  );
+                                  context.go(AppRoutes.authEntry);
+                                case ErrorResult<void>(:final failure):
+                                  messenger.showSnackBar(
+                                    SnackBar(content: Text(failure.message)),
+                                  );
                               }
                             },
                           ),

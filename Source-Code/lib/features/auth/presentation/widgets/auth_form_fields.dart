@@ -151,6 +151,51 @@ class AuthErrorBanner extends StatelessWidget {
   }
 }
 
+/// Accessible inline success banner for confirmation feedback (e.g. reset
+/// email sent, verification confirmed).
+class AuthSuccessBanner extends StatelessWidget {
+  const AuthSuccessBanner({required this.message, super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final successColor = isDark ? AppColors.successDark : AppColors.success;
+
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: successColor.withAlpha(isDark ? 36 : 20),
+          borderRadius: AppRadius.mdBorder,
+          border: Border.all(color: successColor.withAlpha(120)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.check_circle_outline_rounded, color: successColor),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: successColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opens an accessible dialog allowing users to request a Firebase password
 /// reset email with inline validation and clear success/error feedback.
 Future<void> showForgotPasswordDialog({

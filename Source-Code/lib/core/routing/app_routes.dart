@@ -1,12 +1,14 @@
 /// Typed route path constants for Public, Normal User, and Admin flows.
 abstract final class AppRoutes {
-  // Public entry routes (splash, onboarding, separate authentication flows).
+  // Public entry routes (splash, onboarding, authentication, recovery).
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String authEntry = '/sign-in';
   static const String login = '/login';
   static const String adminLogin = '/admin-login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
+  static const String verifyEmail = '/verify-email';
 
   // Normal user routes.
   static const String home = '/';
@@ -31,5 +33,7 @@ abstract final class AppRoutes {
       location == authEntry ||
       location == login ||
       location == adminLogin ||
-      location == register;
+      location == register ||
+      location == forgotPassword ||
+      location == verifyEmail;
 }

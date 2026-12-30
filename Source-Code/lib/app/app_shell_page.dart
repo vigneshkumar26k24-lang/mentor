@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
+import 'package:mentorio/core/errors/result.dart';
 import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/theme/app_colors.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
@@ -130,9 +131,21 @@ class AdminShellPage extends StatelessWidget {
 }
 
 Future<void> _signOut(BuildContext context) async {
-  await context.read<AuthController>().signOut();
-  if (context.mounted) {
-    context.go(AppRoutes.authEntry);
+  final messenger = ScaffoldMessenger.of(context);
+  final result = await context.read<AuthController>().signOut();
+  if (!context.mounted) {
+    return;
+  }
+  switch (result) {
+    case Success<void>():
+      messenger.showSnackBar(
+        const SnackBar(content: Text('You have been signed out successfully.')),
+      );
+      context.go(AppRoutes.authEntry);
+    case ErrorResult<void>(:final failure):
+      messenger.showSnackBar(
+        SnackBar(content: Text(failure.message)),
+      );
   }
 }
 
@@ -184,6 +197,52 @@ class _RoleShellHost extends StatelessWidget {
             onPressed: onAction,
           );
 
+    final authController = context.watch<AuthController>();
+    final showVerifyBanner =
+        authController.isFirebaseConfigured && !authController.isEmailVerified;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final warningColor = isDark ? AppColors.warningDark : AppColors.warning;
+
+    final bodyContent = showVerifyBanner
+        ? Column(
+            children: <Widget>[
+              Material(
+                color: warningColor.withAlpha(isDark ? 42 : 24),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.sm,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.mark_email_unread_outlined,
+                        color: warningColor,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'Please verify your email address to secure your account.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => context.go(AppRoutes.verifyEmail),
+                        child: const Text('Verify'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(child: navigationShell),
+            ],
+          )
+        : navigationShell;
+
     return AppScaffoldShell(
       destinations: destinations,
       selectedIndex: navigationShell.currentIndex,
@@ -209,7 +268,7 @@ class _RoleShellHost extends StatelessWidget {
         ),
         const SizedBox(width: AppSpacing.xs),
       ],
-      body: navigationShell,
+      body: bodyContent,
     );
   }
 }

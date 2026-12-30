@@ -13,7 +13,8 @@ import 'package:mentorio/core/utils/validators.dart';
 import 'package:mentorio/features/profile/data/models/user_profile_model.dart';
 
 /// Coordinates Firebase Authentication for the separate User and Admin login
-/// experiences, including client validation and server-verified role checks.
+/// experiences, including persistent session restore, email verification,
+/// password recovery, logout, and server-verified role checks.
 ///
 /// When Firebase has not been configured yet (`FirebaseService.isInitialized ==
 /// false`), local workspace access is allowed so the template stays runnable
@@ -38,18 +39,29 @@ class AuthController extends ChangeNotifier {
   UserProfileModel? _userProfile;
   bool _initialized = false;
   bool _disposed = false;
+  bool _emailVerificationSent = false;
 
   /// True in local development mode or when a Firebase Auth user is signed in.
   bool get isAuthenticated => !_firebaseService.isInitialized || _user != null;
 
+  /// True only when a real Firebase Auth session is restored and active.
+  bool get hasPersistedSession => _firebaseService.isInitialized && _user != null;
+
   bool get isFirebaseConfigured => _firebaseService.isInitialized;
+
+  /// True when the user's email is verified or when running in local demo mode.
+  bool get isEmailVerified =>
+      !_firebaseService.isInitialized || (_user?.emailVerified ?? false);
+
+  bool get emailVerificationSent => _emailVerificationSent;
 
   User? get currentUser => _user;
 
   /// Latest user profile registered or loaded for the active session.
   UserProfileModel? get currentProfile => _userProfile;
 
-  /// Attaches the Firebase auth state listener and restores the current user.
+  /// Configures session persistence, restores any existing Firebase Auth
+  /// session, re-verifies the user's role, and listens for auth state changes.
   Future<void> initialize() async {
     if (_initialized) {
       return;
@@ -61,15 +73,44 @@ class AuthController extends ChangeNotifier {
       return;
     }
 
+    await _authService.configurePersistence();
+
     _user = _authService.currentUser;
+    if (_user != null) {
+      final reloadResult = await _authService.reloadCurrentUser();
+      if (reloadResult case Success<User?>(:final data)) {
+        _user = data;
+      }
+
+      final activeUser = _user;
+      if (activeUser != null) {
+        final roleResult = await _authService.resolveRole(activeUser);
+        if (roleResult case Success<UserRole>(:final data)) {
+          await _roleController.setRole(data);
+        } else if (roleResult case ErrorResult<UserRole>(:final failure)) {
+          logger.warning(
+            'Could not refresh role for persisted session: ${failure.message}',
+            tag: 'AuthController',
+          );
+          await _roleController.setRole(UserRole.user);
+        }
+      }
+    } else if (_roleController.isAdmin) {
+      await _roleController.setRole(UserRole.user);
+    }
+
     _authSubscription = _authService.authStateChanges.listen(
       (user) {
         if (_disposed) {
           return;
         }
         _user = user;
-        if (user == null && _roleController.isAdmin) {
-          unawaited(_roleController.setRole(UserRole.user));
+        if (user == null) {
+          _userProfile = null;
+          _emailVerificationSent = false;
+          if (_roleController.isAdmin) {
+            unawaited(_roleController.setRole(UserRole.user));
+          }
         }
         _notify();
       },
@@ -114,7 +155,8 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Creates a normal user account and saves the profile in Cloud Firestore.
+  /// Creates a normal user account, saves the profile in Cloud Firestore,
+  /// and sends a Firebase email verification message.
   ///
   /// Administrator accounts are provisioned server-side and cannot be created
   /// through client registration (`role: 'user'` and `isAdmin: false` are
@@ -158,6 +200,7 @@ class AuthController extends ChangeNotifier {
         phone: normalizedPhone,
         createdAt: DateTime.now(),
       );
+      _emailVerificationSent = false;
       await _roleController.setRole(UserRole.user);
       _notify();
       return const Success<UserRole>(UserRole.user);
@@ -202,6 +245,17 @@ class AuthController extends ChangeNotifier {
             ),
           );
         }
+
+        // Send verification email automatically without failing account creation.
+        final verifyResult = await _authService.sendEmailVerification(data);
+        _emailVerificationSent = verifyResult.isSuccess;
+        if (verifyResult case ErrorResult<void>(:final failure)) {
+          logger.warning(
+            'Initial verification email failed: ${failure.message}',
+            tag: 'AuthController',
+          );
+        }
+
         _user = data;
         _userProfile = profile;
         await _roleController.setRole(UserRole.user);
@@ -230,15 +284,59 @@ class AuthController extends ChangeNotifier {
     return _authService.sendPasswordResetEmail(email);
   }
 
-  /// Signs out of Firebase and clears the persisted role.
-  Future<void> signOut() async {
+  /// Sends or resends a Firebase email verification link to the signed-in user.
+  Future<Result<void>> sendEmailVerification() async {
+    if (!_firebaseService.isInitialized) {
+      return const ErrorResult<void>(
+        AuthFailure(
+          message: 'Email verification requires Firebase to be configured. '
+              'Run `flutterfire configure` to enable verification emails.',
+          code: 'firebase-not-configured',
+        ),
+      );
+    }
+
+    final result = await _authService.sendEmailVerification(_user);
+    if (result.isSuccess) {
+      _emailVerificationSent = true;
+      _notify();
+    }
+    return result;
+  }
+
+  /// Reloads the current Firebase user and returns whether their email is now
+  /// verified.
+  Future<Result<bool>> refreshEmailVerification() async {
+    if (!_firebaseService.isInitialized) {
+      return const Success<bool>(true);
+    }
+
+    final reloadResult = await _authService.reloadCurrentUser();
+    switch (reloadResult) {
+      case ErrorResult<User?>(:final failure):
+        return ErrorResult<bool>(failure);
+      case Success<User?>(:final data):
+        _user = data;
+        _notify();
+        return Success<bool>(data?.emailVerified ?? false);
+    }
+  }
+
+  /// Signs out of Firebase, clears local session/role state, and returns a
+  /// typed [Result] so the UI can show clear success or error messages.
+  Future<Result<void>> signOut() async {
     if (_firebaseService.isInitialized) {
-      await _authService.signOut();
+      final result = await _authService.signOut();
+      if (result case ErrorResult<void>(:final failure)) {
+        return ErrorResult<void>(failure);
+      }
     }
     _user = null;
     _userProfile = null;
+    _emailVerificationSent = false;
     await _roleController.setRole(UserRole.user);
     _notify();
+    return const Success<void>(null);
   }
 
   Future<Result<UserRole>> _authorizeRole(
