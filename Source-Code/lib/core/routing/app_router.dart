@@ -3,14 +3,20 @@ import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_shell_page.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/routing/app_routes.dart';
+import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_dashboard_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_mentors_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_sessions_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_users_screen.dart';
+import 'package:mentorio/features/auth/presentation/screens/login_screen.dart';
+import 'package:mentorio/features/auth/presentation/screens/register_screen.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/home/presentation/screens/home_screen.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
 import 'package:mentorio/features/mentors/presentation/screens/mentors_screen.dart';
+import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
+import 'package:mentorio/features/onboarding/presentation/screens/onboarding_screen.dart';
+import 'package:mentorio/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:mentorio/features/profile/presentation/screens/profile_screen.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/sessions/presentation/screens/sessions_screen.dart';
@@ -21,7 +27,10 @@ import 'package:provider/provider.dart';
 
 /// Role-aware declarative router powered by `go_router`.
 ///
-/// Hosts **separate** `StatefulShellRoute.indexedStack` trees for:
+/// Entry flow:
+/// - `/splash` -> `/onboarding` (first visit) -> `/register` (Get Started) or `/login`
+///
+/// Separate role shells:
 /// - **Normal User**: `/`, `/mentors`, `/sessions`, `/profile`, `/settings`
 /// - **Admin Portal**: `/admin`, `/admin/users`, `/admin/mentors`,
 ///   `/admin/sessions`, `/admin/settings`
@@ -30,16 +39,18 @@ abstract final class AppRouter {
     required UserRoleController roleController,
     String? initialLocation,
   }) {
-    final startLocation = initialLocation ??
-        (roleController.isAdmin ? AppRoutes.adminDashboard : AppRoutes.home);
-
     return GoRouter(
-      initialLocation: startLocation,
+      initialLocation: initialLocation ?? AppRoutes.splash,
       refreshListenable: roleController,
       redirect: (context, state) {
         final location = state.matchedLocation;
-        final isAdminLocation = AppRoutes.isAdminRoute(location);
 
+        // Public entry screens are accessible regardless of active role.
+        if (AppRoutes.isPublicRoute(location)) {
+          return null;
+        }
+
+        final isAdminLocation = AppRoutes.isAdminRoute(location);
         if (roleController.isAdmin && !isAdminLocation) {
           return AppRoutes.adminDashboard;
         }
@@ -49,6 +60,55 @@ abstract final class AppRouter {
         return null;
       },
       routes: <RouteBase>[
+        // --- Public entry flow ---
+        GoRoute(
+          path: AppRoutes.splash,
+          builder: (context, state) {
+            return SplashScreen(
+              onboardingController: context.read<OnboardingController>(),
+              onContinueToOnboarding: () => context.go(AppRoutes.onboarding),
+              onContinueToLogin: () => context.go(AppRoutes.login),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.onboarding,
+          builder: (context, state) {
+            return OnboardingScreen(
+              onboardingController: context.read<OnboardingController>(),
+              onGetStarted: () => context.go(AppRoutes.register),
+              onLogin: () => context.go(AppRoutes.login),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.login,
+          builder: (context, state) {
+            return LoginScreen(
+              firebaseService: context.read<FirebaseService>(),
+              roleController: context.read<UserRoleController>(),
+              onAuthenticated: (role) => context.go(
+                role.isAdmin ? AppRoutes.adminDashboard : AppRoutes.home,
+              ),
+              onNavigateToRegister: () => context.go(AppRoutes.register),
+              onViewOnboarding: () => context.go(AppRoutes.onboarding),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.register,
+          builder: (context, state) {
+            return RegisterScreen(
+              firebaseService: context.read<FirebaseService>(),
+              roleController: context.read<UserRoleController>(),
+              onAccountCreated: (role) => context.go(
+                role.isAdmin ? AppRoutes.adminDashboard : AppRoutes.home,
+              ),
+              onNavigateToLogin: () => context.go(AppRoutes.login),
+            );
+          },
+        ),
+
         // --- Normal User navigation shell ---
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) {

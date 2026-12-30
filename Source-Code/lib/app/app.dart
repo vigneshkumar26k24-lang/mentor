@@ -14,6 +14,7 @@ import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/theme/app_theme.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
+import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:provider/provider.dart';
@@ -24,10 +25,12 @@ import 'package:provider/single_child_widget.dart';
 class MentorioApp extends StatefulWidget {
   const MentorioApp({
     required this.dependencies,
+    this.initialLocation,
     super.key,
   });
 
   final AppDependencies dependencies;
+  final String? initialLocation;
 
   @override
   State<MentorioApp> createState() => _MentorioAppState();
@@ -41,6 +44,7 @@ class _MentorioAppState extends State<MentorioApp> {
     super.initState();
     _router = AppRouter.createRouter(
       roleController: widget.dependencies.roleController,
+      initialLocation: widget.initialLocation,
     );
   }
 
@@ -65,6 +69,9 @@ class _MentorioAppState extends State<MentorioApp> {
         Provider<FirebaseMessagingService>.value(value: firebase.messaging),
         ChangeNotifierProvider<UserRoleController>.value(
           value: dependencies.roleController,
+        ),
+        ChangeNotifierProvider<OnboardingController>.value(
+          value: dependencies.onboardingController,
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: dependencies.themeController,

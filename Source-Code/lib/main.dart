@@ -50,7 +50,8 @@ Future<void> main() async {
   // Initializes Android local notifications & timezone DB (no-op on Web).
   await dependencies.notificationService.initialize();
 
-  // Restore persisted user preferences and navigation role before first frame.
+  // Restore persisted user preferences, onboarding status, and role before first frame.
+  await dependencies.onboardingController.loadStatus();
   await dependencies.roleController.loadRole();
   await dependencies.themeController.loadThemeMode();
 

@@ -12,6 +12,7 @@ import 'package:mentorio/features/mentors/data/repositories/mentor_repository_im
 import 'package:mentorio/features/mentors/domain/repositories/mentor_repository.dart';
 import 'package:mentorio/features/mentors/domain/usecases/get_mentors_usecase.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
+import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/sessions/data/datasources/session_local_datasource.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_firestore_repository.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_repository_impl.dart';
@@ -34,6 +35,7 @@ class AppDependencies {
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
     required this.roleController,
+    required this.onboardingController,
     required this.themeController,
     required this.homeController,
     required this.mentorsController,
@@ -49,6 +51,7 @@ class AppDependencies {
     MentorLocalDataSource? mentorDataSource,
     SessionLocalDataSource? sessionDataSource,
     UserRole initialRole = UserRole.user,
+    bool initialOnboardingCompleted = false,
     bool useFirestore = false,
   }) {
     final resolvedConfig = config ?? AppConfig.development();
@@ -99,6 +102,10 @@ class AppDependencies {
         storage: resolvedStorage,
         initialRole: initialRole,
       ),
+      onboardingController: OnboardingController(
+        storage: resolvedStorage,
+        initialCompleted: initialOnboardingCompleted,
+      ),
       themeController: ThemeController(storage: resolvedStorage),
       homeController: HomeController(
         getMentorsUseCase: getMentorsUseCase,
@@ -123,6 +130,7 @@ class AppDependencies {
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
   final UserRoleController roleController;
+  final OnboardingController onboardingController;
   final ThemeController themeController;
   final HomeController homeController;
   final MentorsController mentorsController;
@@ -130,6 +138,7 @@ class AppDependencies {
 
   void dispose() {
     roleController.dispose();
+    onboardingController.dispose();
     themeController.dispose();
     homeController.dispose();
     mentorsController.dispose();

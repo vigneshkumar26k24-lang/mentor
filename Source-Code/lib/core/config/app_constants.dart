@@ -18,4 +18,5 @@ abstract final class AppConstants {
   static const String themeModeKey = 'mentorio_theme_mode';
   static const String textScaleKey = 'mentorio_text_scale';
   static const String userRoleKey = 'mentorio_user_role';
+  static const String onboardingCompleteKey = 'mentorio_onboarding_complete';
 }

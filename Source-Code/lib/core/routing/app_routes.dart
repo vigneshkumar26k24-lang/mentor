@@ -1,5 +1,11 @@
-/// Typed route path constants for Normal User and Admin navigation flows.
+/// Typed route path constants for Public, Normal User, and Admin flows.
 abstract final class AppRoutes {
+  // Public entry routes (splash, onboarding, authentication).
+  static const String splash = '/splash';
+  static const String onboarding = '/onboarding';
+  static const String login = '/login';
+  static const String register = '/register';
+
   // Normal user routes.
   static const String home = '/';
   static const String mentors = '/mentors';
@@ -16,4 +22,10 @@ abstract final class AppRoutes {
 
   static bool isAdminRoute(String location) =>
       location == adminDashboard || location.startsWith('$adminDashboard/');
+
+  static bool isPublicRoute(String location) =>
+      location == splash ||
+      location == onboarding ||
+      location == login ||
+      location == register;
 }
