@@ -9,11 +9,12 @@ import 'package:mentorio/features/auth/presentation/widgets/auth_form_fields.dar
 import 'package:mentorio/shared/widgets/app_button.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 
-/// Registration ("Get Started") screen creating a normal user account via
-/// Firebase Auth (when configured) or launching directly into the workspace.
+/// Registration ("Get Started") screen creating a **normal user** account
+/// with name, email, phone, and password fields.
 ///
-/// Administrator accounts are provisioned server-side and cannot be created
-/// here.
+/// Profiles are persisted to Cloud Firestore (`users/{uid}`) with `role: 'user'`
+/// and `isAdmin: false`. Administrator accounts cannot be self-registered and
+/// are blocked by both client code and `firestore.rules`.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
     required this.authController,
@@ -34,6 +35,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
@@ -46,6 +48,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -58,6 +61,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   String? _validateConfirmPassword(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please confirm your password.';
+    }
     if (value != _passwordController.text) {
       return 'Passwords do not match.';
     }
@@ -78,9 +84,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isSubmitting = true);
     final result = await widget.authController.signUp(
-      email: _emailController.text,
-      password: _passwordController.text,
       displayName: _nameController.text,
+      email: _emailController.text,
+      phone: _phoneController.text,
+      password: _passwordController.text,
     );
     if (!mounted) {
       return;
@@ -101,17 +108,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Get Started'),
+        title: const Text('Create User Account'),
       ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
+              constraints: const BoxConstraints(maxWidth: 520),
               child: AppCard(
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Form(
@@ -123,20 +131,53 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       Text(
-                        'Create Your ${AppConstants.appName} Account',
+                        'Join ${AppConstants.appName}',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall,
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Set up your profile in under a minute.',
+                        'Fill in your details below to create a standard user account.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer
+                              .withAlpha(isDark ? 60 : 120),
+                          borderRadius: AppRadius.mdBorder,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Icon(
+                                Icons.shield_outlined,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  'All self-registered accounts are created as '
+                                  'standard Users. Admin access is assigned '
+                                  'only by authorized administrators.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       TextFormField(
                         controller: _nameController,
                         textInputAction: TextInputAction.next,
+                        textCapitalization: TextCapitalization.words,
                         autofillHints: const <String>[AutofillHints.name],
                         style: theme.textTheme.bodyLarge,
                         decoration: const InputDecoration(
@@ -154,6 +195,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: AppSpacing.md),
                       AuthEmailField(
                         controller: _emailController,
+                        onChanged: _clearError,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const <String>[
+                          AutofillHints.telephoneNumber,
+                        ],
+                        style: theme.textTheme.bodyLarge,
+                        decoration: const InputDecoration(
+                          labelText: 'Phone Number',
+                          hintText: '+1 555 010 2030',
+                          prefixIcon: Icon(Icons.phone_outlined),
+                        ),
+                        validator: Validators.phone,
                         onChanged: _clearError,
                       ),
                       const SizedBox(height: AppSpacing.md),
@@ -176,6 +234,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       if (_errorMessage != null) ...<Widget>[
                         const SizedBox(height: AppSpacing.md),
                         AuthErrorBanner(message: _errorMessage!),
+                      ],
+                      if (!widget.authController.isFirebaseConfigured) ...<Widget>[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Demo mode: Firebase is not configured; profile is '
+                          'stored locally for preview.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
                       ],
                       const SizedBox(height: AppSpacing.xl),
                       AppButton(

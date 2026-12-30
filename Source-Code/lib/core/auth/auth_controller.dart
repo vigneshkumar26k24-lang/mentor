@@ -10,6 +10,7 @@ import 'package:mentorio/core/services/firebase/firestore_service.dart';
 import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/services/logger_service.dart';
 import 'package:mentorio/core/utils/validators.dart';
+import 'package:mentorio/features/profile/data/models/user_profile_model.dart';
 
 /// Coordinates Firebase Authentication for the separate User and Admin login
 /// experiences, including client validation and server-verified role checks.
@@ -34,6 +35,7 @@ class AuthController extends ChangeNotifier {
 
   StreamSubscription<User?>? _authSubscription;
   User? _user;
+  UserProfileModel? _userProfile;
   bool _initialized = false;
   bool _disposed = false;
 
@@ -43,6 +45,9 @@ class AuthController extends ChangeNotifier {
   bool get isFirebaseConfigured => _firebaseService.isInitialized;
 
   User? get currentUser => _user;
+
+  /// Latest user profile registered or loaded for the active session.
+  UserProfileModel? get currentProfile => _userProfile;
 
   /// Attaches the Firebase auth state listener and restores the current user.
   Future<void> initialize() async {
@@ -109,53 +114,96 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Creates a normal user account (administrator accounts are provisioned
-  /// server-side and cannot be self-registered).
+  /// Creates a normal user account and saves the profile in Cloud Firestore.
+  ///
+  /// Administrator accounts are provisioned server-side and cannot be created
+  /// through client registration (`role: 'user'` and `isAdmin: false` are
+  /// enforced both here and in `firestore.rules`).
   Future<Result<UserRole>> signUp({
+    required String displayName,
     required String email,
+    required String phone,
     required String password,
-    String? displayName,
   }) async {
+    final nameError = Validators.minLength(
+      displayName,
+      2,
+      fieldName: 'Full name',
+    );
+    if (nameError != null) {
+      return ErrorResult<UserRole>(ValidationFailure(message: nameError));
+    }
     final emailError = Validators.email(email);
     if (emailError != null) {
       return ErrorResult<UserRole>(ValidationFailure(message: emailError));
+    }
+    final phoneError = Validators.phone(phone);
+    if (phoneError != null) {
+      return ErrorResult<UserRole>(ValidationFailure(message: phoneError));
     }
     final passwordError = Validators.password(password);
     if (passwordError != null) {
       return ErrorResult<UserRole>(ValidationFailure(message: passwordError));
     }
 
+    final normalizedName = displayName.trim();
+    final normalizedEmail = email.trim();
+    final normalizedPhone = phone.trim();
+
     if (!_firebaseService.isInitialized) {
+      _userProfile = UserProfileModel(
+        id: 'local-user',
+        name: normalizedName,
+        email: normalizedEmail,
+        phone: normalizedPhone,
+        createdAt: DateTime.now(),
+      );
       await _roleController.setRole(UserRole.user);
       _notify();
       return const Success<UserRole>(UserRole.user);
     }
 
     final signUpResult = await _authService.signUpWithEmailAndPassword(
-      email: email,
+      email: normalizedEmail,
       password: password,
-      displayName: displayName,
+      displayName: normalizedName,
     );
     switch (signUpResult) {
       case ErrorResult<User>(:final failure):
         return ErrorResult<UserRole>(failure);
       case Success<User>(:final data):
+        final profile = UserProfileModel(
+          id: data.uid,
+          name: normalizedName,
+          email: normalizedEmail,
+          phone: normalizedPhone,
+          createdAt: DateTime.now(),
+        );
         final profileResult = await _firebaseService.firestore.setDocument(
           collection: FirestoreCollections.users,
           docId: data.uid,
-          data: <String, dynamic>{
-            'displayName': displayName?.trim() ?? '',
-            'email': email.trim(),
-            'role': UserRole.user.name,
-          },
+          merge: false,
+          data: profile.toNewUserFirestoreJson(),
         );
         if (profileResult case ErrorResult<void>(:final failure)) {
-          logger.warning(
+          logger.error(
             'User profile creation failed: ${failure.message}',
             tag: 'AuthController',
           );
+          await _authService.signOut();
+          _user = null;
+          _userProfile = null;
+          _notify();
+          return const ErrorResult<UserRole>(
+            FirebaseFailure(
+              message: 'Account could not be completed because your profile '
+                  'could not be saved. Please try again.',
+              code: 'profile-save-failed',
+            ),
+          );
         }
         _user = data;
+        _userProfile = profile;
         await _roleController.setRole(UserRole.user);
         _notify();
         return const Success<UserRole>(UserRole.user);
@@ -188,6 +236,7 @@ class AuthController extends ChangeNotifier {
       await _authService.signOut();
     }
     _user = null;
+    _userProfile = null;
     await _roleController.setRole(UserRole.user);
     _notify();
   }
