@@ -1,0 +1,75 @@
+import 'package:flutter/material.dart';
+import 'package:mentorio/core/theme/app_spacing.dart';
+import 'package:mentorio/core/utils/date_formatter.dart';
+import 'package:mentorio/features/sessions/domain/entities/mentorship_session.dart';
+import 'package:mentorio/shared/widgets/app_card.dart';
+import 'package:mentorio/shared/widgets/app_status_badge.dart';
+
+/// Displays an upcoming, completed, or cancelled mentorship session.
+class SessionCard extends StatelessWidget {
+  const SessionCard({
+    required this.session,
+    this.onTap,
+    super.key,
+  });
+
+  final MentorshipSession session;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (label, tone) = switch (session.status) {
+      SessionStatus.upcoming => ('Upcoming', AppStatusTone.info),
+      SessionStatus.completed => ('Completed', AppStatusTone.success),
+      SessionStatus.cancelled => ('Cancelled', AppStatusTone.error),
+    };
+
+    return AppCard(
+      onTap: onTap,
+      child: Row(
+        children: <Widget>[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withAlpha(24),
+              borderRadius: AppRadius.mdBorder,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Icon(
+                Icons.event_note_rounded,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  session.topic,
+                  style: theme.textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  'with ${session.mentorName} • ${session.durationMinutes} min',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  DateFormatter.dateAndTime(session.scheduledAt),
+                  style: theme.textTheme.labelSmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          AppStatusBadge(label: label, tone: tone),
+        ],
+      ),
+    );
+  }
+}
