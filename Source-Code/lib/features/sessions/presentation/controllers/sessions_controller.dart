@@ -38,6 +38,14 @@ class SessionsController extends ChangeNotifier {
           .length ??
       0;
 
+  int get pendingCount => requestedCount;
+
+  int get confirmedUpcomingCount =>
+      _sessions
+          ?.where((session) => session.status == SessionStatus.upcoming)
+          .length ??
+      0;
+
   int get upcomingCount =>
       _sessions
           ?.where(
@@ -53,6 +61,25 @@ class SessionsController extends ChangeNotifier {
           ?.where((session) => session.status == SessionStatus.completed)
           .length ??
       0;
+
+  int get cancelledCount =>
+      _sessions
+          ?.where((session) => session.status == SessionStatus.cancelled)
+          .length ??
+      0;
+
+  MentorshipSession? findById(String sessionId) {
+    final source = _sessions;
+    if (source == null) {
+      return null;
+    }
+    for (final session in source) {
+      if (session.id == sessionId) {
+        return session;
+      }
+    }
+    return null;
+  }
 
   String? get _scopedMenteeId {
     final role = _roleController;

@@ -27,12 +27,15 @@ import 'package:mentorio/features/onboarding/presentation/screens/splash_screen.
 import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:mentorio/features/profile/presentation/screens/profile_screen.dart';
+import 'package:mentorio/features/sessions/domain/entities/mentorship_session.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/agenda_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/sessions/presentation/screens/book_meeting_screen.dart';
 import 'package:mentorio/features/sessions/presentation/screens/meeting_agenda_editor_screen.dart';
 import 'package:mentorio/features/sessions/presentation/screens/meeting_agenda_screen.dart';
+import 'package:mentorio/features/sessions/presentation/screens/meeting_detail_screen.dart';
+import 'package:mentorio/features/sessions/presentation/screens/meeting_history_screen.dart';
 import 'package:mentorio/features/sessions/presentation/screens/sessions_screen.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:mentorio/features/settings/presentation/screens/settings_screen.dart';
@@ -207,6 +210,8 @@ abstract final class AppRouter {
                       onOpenSessions: () => context.go(AppRoutes.sessions),
                       onOpenSettings: () => context.go(AppRoutes.settings),
                       onOpenTasks: () => context.go(AppRoutes.tasks),
+                      onOpenMeetingHistory: () =>
+                          context.go(AppRoutes.meetingHistory),
                     );
                   },
                   routes: <RouteBase>[
@@ -273,6 +278,9 @@ abstract final class AppRouter {
                       controller: context.read<SessionsController>(),
                       agendaController: context.read<AgendaController>(),
                       onBookMeeting: () => context.go(AppRoutes.bookMeeting),
+                      onOpenHistory: () => context.go(AppRoutes.meetingHistory),
+                      onOpenMeetingDetail: (session) =>
+                          context.go(AppRoutes.meetingDetail(session.id)),
                       onOpenAgenda: (session) =>
                           context.go(AppRoutes.meetingAgenda(session.id)),
                       onOpenTasks: (session) =>
@@ -282,6 +290,35 @@ abstract final class AppRouter {
                     );
                   },
                   routes: <RouteBase>[
+                    GoRoute(
+                      path: 'history',
+                      builder: (context, state) {
+                        final rawStatus = state.uri.queryParameters['status'];
+                        SessionStatus? initialStatus;
+                        if (rawStatus != null && rawStatus.isNotEmpty) {
+                          for (final value in SessionStatus.values) {
+                            if (value.name.toLowerCase() ==
+                                    rawStatus.toLowerCase() ||
+                                value.label.toLowerCase() ==
+                                    rawStatus.toLowerCase()) {
+                              initialStatus = value;
+                              break;
+                            }
+                          }
+                        }
+                        return MeetingHistoryScreen(
+                          sessionsController:
+                              context.read<SessionsController>(),
+                          agendaController: context.read<AgendaController>(),
+                          initialStatusFilter: initialStatus,
+                          onBack: () => context.go(AppRoutes.sessions),
+                          onBookMeeting: () =>
+                              context.go(AppRoutes.bookMeeting),
+                          onOpenMeetingDetail: (session) =>
+                              context.go(AppRoutes.meetingDetail(session.id)),
+                        );
+                      },
+                    ),
                     GoRoute(
                       path: 'book',
                       builder: (context, state) {
@@ -345,6 +382,31 @@ abstract final class AppRouter {
                           },
                         ),
                       ],
+                    ),
+                    GoRoute(
+                      path: ':sessionId',
+                      builder: (context, state) {
+                        final sessionId =
+                            state.pathParameters['sessionId'] ?? '';
+                        final homeController = context.read<HomeController>();
+                        return MeetingDetailScreen(
+                          sessionId: sessionId,
+                          sessionsController:
+                              context.read<SessionsController>(),
+                          agendaController: context.read<AgendaController>(),
+                          tasksController: context.read<TasksController>(),
+                          mentorsController: context.read<MentorsController>(),
+                          onBack: () => context.go(AppRoutes.meetingHistory),
+                          onOpenAgenda: (session) =>
+                              context.go(AppRoutes.meetingAgenda(session.id)),
+                          onOpenTasks: (session) =>
+                              context.go(AppRoutes.tasksForSession(session.id)),
+                          onBookAgain: (mentorId) =>
+                              context.go(AppRoutes.bookMeetingFor(mentorId)),
+                          onSessionCancelled: () =>
+                              unawaited(homeController.loadDashboard()),
+                        );
+                      },
                     ),
                   ],
                 ),

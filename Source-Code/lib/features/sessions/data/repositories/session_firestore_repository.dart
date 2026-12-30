@@ -288,13 +288,11 @@ class SessionFirestoreRepository implements SessionRepository {
 
   Map<String, dynamic> _normalizeFirestoreDates(Map<String, dynamic> doc) {
     final normalized = Map<String, dynamic>.from(doc);
-    final scheduledAt = normalized['scheduledAt'];
-    if (scheduledAt is Timestamp) {
-      normalized['scheduledAt'] = scheduledAt.toDate().toIso8601String();
-    }
-    final createdAt = normalized['createdAt'];
-    if (createdAt is Timestamp) {
-      normalized['createdAt'] = createdAt.toDate().toIso8601String();
+    for (final key in const <String>['scheduledAt', 'createdAt', 'updatedAt']) {
+      final value = normalized[key];
+      if (value is Timestamp) {
+        normalized[key] = value.toDate().toIso8601String();
+      }
     }
     return normalized;
   }

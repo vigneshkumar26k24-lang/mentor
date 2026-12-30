@@ -22,10 +22,10 @@ class SessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final (label, tone) = switch (session.status) {
-      SessionStatus.requested => ('Requested', AppStatusTone.warning),
-      SessionStatus.upcoming => ('Upcoming', AppStatusTone.info),
-      SessionStatus.completed => ('Completed', AppStatusTone.success),
-      SessionStatus.cancelled => ('Cancelled', AppStatusTone.error),
+      SessionStatus.requested => (session.status.label, AppStatusTone.warning),
+      SessionStatus.upcoming => (session.status.label, AppStatusTone.info),
+      SessionStatus.completed => (session.status.label, AppStatusTone.success),
+      SessionStatus.cancelled => (session.status.label, AppStatusTone.error),
     };
 
     return AppCard(

@@ -26,6 +26,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenSessions,
     required this.onOpenSettings,
     this.onOpenTasks,
+    this.onOpenMeetingHistory,
     super.key,
   });
 
@@ -34,6 +35,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenSessions;
   final VoidCallback onOpenSettings;
   final VoidCallback? onOpenTasks;
+  final VoidCallback? onOpenMeetingHistory;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -192,7 +194,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? 'Completed meetings will appear here.'
                           : '${data.completedSessionCount} meeting(s) completed.',
                       actionLabel: 'History',
-                      onActionPressed: widget.onOpenSessions,
+                      onActionPressed:
+                          widget.onOpenMeetingHistory ?? widget.onOpenSessions,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     if (data.completedSessions.isNotEmpty)

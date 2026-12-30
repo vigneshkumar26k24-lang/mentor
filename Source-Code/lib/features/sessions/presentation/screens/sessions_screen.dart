@@ -19,6 +19,8 @@ class SessionsScreen extends StatefulWidget {
     required this.controller,
     this.agendaController,
     this.onBookMeeting,
+    this.onOpenHistory,
+    this.onOpenMeetingDetail,
     this.onOpenAgenda,
     this.onOpenTasks,
     this.onSessionCancelled,
@@ -28,6 +30,8 @@ class SessionsScreen extends StatefulWidget {
   final SessionsController controller;
   final AgendaController? agendaController;
   final VoidCallback? onBookMeeting;
+  final VoidCallback? onOpenHistory;
+  final ValueChanged<MentorshipSession>? onOpenMeetingDetail;
   final ValueChanged<MentorshipSession>? onOpenAgenda;
   final ValueChanged<MentorshipSession>? onOpenTasks;
   final VoidCallback? onSessionCancelled;
@@ -53,10 +57,10 @@ class _SessionsScreenState extends State<SessionsScreen> {
 
   Future<void> _showSessionDetails(MentorshipSession session) async {
     final (statusLabel, statusTone) = switch (session.status) {
-      SessionStatus.requested => ('Requested', AppStatusTone.warning),
-      SessionStatus.upcoming => ('Upcoming', AppStatusTone.info),
-      SessionStatus.completed => ('Completed', AppStatusTone.success),
-      SessionStatus.cancelled => ('Cancelled', AppStatusTone.error),
+      SessionStatus.requested => (session.status.label, AppStatusTone.warning),
+      SessionStatus.upcoming => (session.status.label, AppStatusTone.info),
+      SessionStatus.completed => (session.status.label, AppStatusTone.success),
+      SessionStatus.cancelled => (session.status.label, AppStatusTone.error),
     };
 
     await showModalBottomSheet<void>(
@@ -121,6 +125,16 @@ class _SessionsScreenState extends State<SessionsScreen> {
                   spacing: AppSpacing.md,
                   runSpacing: AppSpacing.sm,
                   children: <Widget>[
+                    if (widget.onOpenMeetingDetail != null)
+                      AppButton(
+                        label: 'View Details',
+                        icon: Icons.info_outline_rounded,
+                        variant: AppButtonVariant.primary,
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          widget.onOpenMeetingDetail!(session);
+                        },
+                      ),
                     if (widget.onOpenAgenda != null)
                       AppButton(
                         label: (widget.agendaController?.hasAgenda(session.id) ??
@@ -199,13 +213,27 @@ class _SessionsScreenState extends State<SessionsScreen> {
             subtitle:
                 'Track meeting requests, upcoming calls, and past mentorship notes.',
           ),
-          if (widget.onBookMeeting != null) ...<Widget>[
+          if (widget.onBookMeeting != null || widget.onOpenHistory != null) ...<Widget>[
             const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Request a Mentor Meeting',
-              icon: Icons.add_rounded,
-              variant: AppButtonVariant.primary,
-              onPressed: widget.onBookMeeting,
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
+              children: <Widget>[
+                if (widget.onBookMeeting != null)
+                  AppButton(
+                    label: 'Request a Mentor Meeting',
+                    icon: Icons.add_rounded,
+                    variant: AppButtonVariant.primary,
+                    onPressed: widget.onBookMeeting,
+                  ),
+                if (widget.onOpenHistory != null)
+                  AppButton(
+                    label: 'Meeting History',
+                    icon: Icons.history_rounded,
+                    variant: AppButtonVariant.outlined,
+                    onPressed: widget.onOpenHistory,
+                  ),
+              ],
             ),
           ],
           const SizedBox(height: AppSpacing.lg),
