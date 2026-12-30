@@ -13,6 +13,7 @@ abstract final class AppRoutes {
   // Normal user routes.
   static const String home = '/';
   static const String mentors = '/mentors';
+  static String mentorDetail(String mentorId) => '$mentors/$mentorId';
   static const String sessions = '/sessions';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';

@@ -9,14 +9,16 @@ import 'package:mentorio/shared/widgets/app_section_header.dart';
 import 'package:mentorio/shared/widgets/async_state_view.dart';
 import 'package:mentorio/shared/widgets/responsive_layout.dart';
 
-/// Displays searchable list/grid of mentors with responsive column layout.
+/// Displays searchable, filterable mentor directory with responsive grid layout.
 class MentorsScreen extends StatefulWidget {
   const MentorsScreen({
     required this.controller,
+    this.onOpenMentorDetail,
     super.key,
   });
 
   final MentorsController controller;
+  final ValueChanged<Mentor>? onOpenMentorDetail;
 
   @override
   State<MentorsScreen> createState() => _MentorsScreenState();
@@ -44,7 +46,9 @@ class _MentorsScreenState extends State<MentorsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Session requests with ${mentor.name} will be enabled in Phase 2.',
+          mentor.isAvailable
+              ? 'Session request sent to ${mentor.name}.'
+              : 'Added to the waitlist for ${mentor.name}.',
         ),
       ),
     );
@@ -60,37 +64,71 @@ class _MentorsScreenState extends State<MentorsScreen> {
     };
 
     return ResponsiveContentContainer(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          const AppSectionHeader(
-            title: 'Discover Mentors',
-            subtitle: 'Find experienced practitioners matched to your goals.',
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppSearchBar(
-            controller: _searchController,
-            hintText: 'Search by name, role, company, or skill...',
-            onChanged: (value) => widget.controller.loadMentors(query: value),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: widget.controller,
-              builder: (context, _) {
-                final mentors = widget.controller.mentors;
-                return AsyncStateView<List<Mentor>>(
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final mentors = widget.controller.filteredMentors;
+          final skills = widget.controller.availableSkills;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const AppSectionHeader(
+                title: 'Discover Mentors',
+                subtitle:
+                    'Browse available mentors, inspect expertise, and view full details.',
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppSearchBar(
+                controller: _searchController,
+                hintText: 'Search by name, role, company, or skill...',
+                onChanged: (value) =>
+                    widget.controller.loadMentors(query: value),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: <Widget>[
+                    FilterChip(
+                      selected: widget.controller.availableOnly,
+                      avatar: const Icon(Icons.check_circle_outline, size: 18),
+                      label: const Text('Available Now'),
+                      onSelected: widget.controller.setAvailableOnly,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    ChoiceChip(
+                      selected: widget.controller.selectedSkill == null,
+                      label: const Text('All Expertise'),
+                      onSelected: (_) =>
+                          widget.controller.setSelectedSkill(null),
+                    ),
+                    for (final skill in skills) ...<Widget>[
+                      const SizedBox(width: AppSpacing.sm),
+                      ChoiceChip(
+                        selected: widget.controller.selectedSkill == skill,
+                        label: Text(skill),
+                        onSelected: (selected) => widget.controller
+                            .setSelectedSkill(selected ? skill : null),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Expanded(
+                child: AsyncStateView<List<Mentor>>(
                   isLoading: widget.controller.isLoading,
                   data: mentors,
                   errorMessage: widget.controller.errorMessage,
                   isEmpty: mentors != null && mentors.isEmpty,
                   emptyIcon: Icons.person_search_rounded,
-                  emptyTitle: 'No mentors match your search',
+                  emptyTitle: 'No mentors match your filters',
                   emptyMessage:
-                      'Try a different keyword such as Flutter, UX, or Architecture.',
+                      'Try clearing your search or turning off the availability filter.',
                   onRetry: () {
                     _searchController.clear();
-                    widget.controller.loadMentors(query: '');
+                    widget.controller.clearFilters();
                   },
                   builder: (context, items) {
                     if (crossAxisCount == 1) {
@@ -102,6 +140,9 @@ class _MentorsScreenState extends State<MentorsScreen> {
                           final mentor = items[index];
                           return MentorCard(
                             mentor: mentor,
+                            onViewDetails: widget.onOpenMentorDetail != null
+                                ? () => widget.onOpenMentorDetail!(mentor)
+                                : null,
                             onRequestSession: () => _onConnect(mentor),
                           );
                         },
@@ -124,6 +165,11 @@ class _MentorsScreenState extends State<MentorsScreen> {
                                     width: cardWidth,
                                     child: MentorCard(
                                       mentor: mentor,
+                                      onViewDetails:
+                                          widget.onOpenMentorDetail != null
+                                              ? () => widget
+                                                  .onOpenMentorDetail!(mentor)
+                                              : null,
                                       onRequestSession: () =>
                                           _onConnect(mentor),
                                     ),
@@ -135,11 +181,11 @@ class _MentorsScreenState extends State<MentorsScreen> {
                       },
                     );
                   },
-                );
-              },
-            ),
-          ),
-        ],
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

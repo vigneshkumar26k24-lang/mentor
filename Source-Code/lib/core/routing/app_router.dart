@@ -17,6 +17,7 @@ import 'package:mentorio/features/auth/presentation/screens/verify_email_screen.
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/home/presentation/screens/home_screen.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
+import 'package:mentorio/features/mentors/presentation/screens/mentor_detail_screen.dart';
 import 'package:mentorio/features/mentors/presentation/screens/mentors_screen.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/screens/onboarding_screen.dart';
@@ -208,8 +209,23 @@ abstract final class AppRouter {
                   builder: (context, state) {
                     return MentorsScreen(
                       controller: context.read<MentorsController>(),
+                      onOpenMentorDetail: (mentor) =>
+                          context.go(AppRoutes.mentorDetail(mentor.id)),
                     );
                   },
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: ':id',
+                      builder: (context, state) {
+                        final mentorId = state.pathParameters['id'] ?? '';
+                        return MentorDetailScreen(
+                          mentorId: mentorId,
+                          controller: context.read<MentorsController>(),
+                          onBack: () => context.go(AppRoutes.mentors),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -7,15 +7,18 @@ import 'package:mentorio/shared/widgets/app_button.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 import 'package:mentorio/shared/widgets/app_status_badge.dart';
 
-/// Senior-friendly, overflow-safe card displaying a mentor's profile & skills.
+/// Senior-friendly, overflow-safe mentor directory card with profile,
+/// expertise, experience, availability hint, and actions.
 class MentorCard extends StatelessWidget {
   const MentorCard({
     required this.mentor,
+    this.onViewDetails,
     this.onRequestSession,
     super.key,
   });
 
   final Mentor mentor;
+  final VoidCallback? onViewDetails;
   final VoidCallback? onRequestSession;
 
   @override
@@ -25,13 +28,18 @@ class MentorCard extends StatelessWidget {
     final starColor = isDark ? AppColors.warningDark : AppColors.tertiary;
 
     return AppCard(
+      onTap: onViewDetails,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              AppAvatar(name: mentor.name, radius: 28),
+              AppAvatar(
+                name: mentor.name,
+                photoUrl: mentor.photoUrl,
+                radius: 30,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -46,6 +54,18 @@ class MentorCard extends StatelessWidget {
                       '${mentor.role} • ${mentor.company}',
                       style: theme.textTheme.bodyMedium,
                     ),
+                    if (mentor.experienceYears > 0 ||
+                        mentor.location.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        <String>[
+                          if (mentor.experienceYears > 0)
+                            '${mentor.experienceYears} yrs experience',
+                          if (mentor.location.isNotEmpty) mentor.location,
+                        ].join(' • '),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.sm),
                     AppStatusBadge(
                       label: mentor.isAvailable ? 'Available' : 'Waitlist',
@@ -58,6 +78,15 @@ class MentorCard extends StatelessWidget {
               ),
             ],
           ),
+          if (mentor.bio.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              mentor.bio,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Wrap(
             spacing: AppSpacing.sm,
@@ -66,14 +95,35 @@ class MentorCard extends StatelessWidget {
                 .map((skill) => Chip(label: Text(skill)))
                 .toList(),
           ),
+          if (mentor.availabilitySlots.isNotEmpty) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.schedule_rounded,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(
+                  child: Text(
+                    mentor.availabilitySlots.first,
+                    style: theme.textTheme.labelSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           const Divider(),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
             child: Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.md,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
@@ -93,11 +143,26 @@ class MentorCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                AppButton(
-                  label: 'Connect',
-                  icon: Icons.calendar_today_rounded,
-                  variant: AppButtonVariant.primary,
-                  onPressed: onRequestSession,
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: <Widget>[
+                    if (onViewDetails != null)
+                      AppButton(
+                        label: 'View Details',
+                        icon: Icons.person_search_outlined,
+                        variant: AppButtonVariant.outlined,
+                        onPressed: onViewDetails,
+                      ),
+                    AppButton(
+                      label: mentor.isAvailable ? 'Connect' : 'Waitlist',
+                      icon: Icons.calendar_today_rounded,
+                      variant: mentor.isAvailable
+                          ? AppButtonVariant.primary
+                          : AppButtonVariant.tonal,
+                      onPressed: onRequestSession,
+                    ),
+                  ],
                 ),
               ],
             ),

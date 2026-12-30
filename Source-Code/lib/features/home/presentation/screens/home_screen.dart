@@ -58,8 +58,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _firstName(BuildContext context) {
-    final profileController = context.watch<ProfileController?>();
-    final fullName = profileController?.profile.name.trim() ?? '';
+    final profileController = context.watch<ProfileController>();
+    final fullName = profileController.profile.name.trim();
     if (fullName.isEmpty) {
       return '';
     }
