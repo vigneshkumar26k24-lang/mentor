@@ -5,6 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_dependencies.dart';
 import 'package:mentorio/core/config/app_constants.dart';
 import 'package:mentorio/core/routing/app_router.dart';
+import 'package:mentorio/core/services/firebase/firebase_auth_service.dart';
+import 'package:mentorio/core/services/firebase/firebase_messaging_service.dart';
+import 'package:mentorio/core/services/firebase/firebase_storage_service.dart';
+import 'package:mentorio/core/services/firebase/firestore_service.dart';
+import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/theme/app_theme.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
@@ -13,8 +18,8 @@ import 'package:mentorio/features/settings/presentation/controllers/theme_contro
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
-/// Root widget configuring `MultiProvider`, `go_router`, Material 3 theming,
-/// and localization delegates (including `FormBuilderLocalizations`).
+/// Root widget configuring `MultiProvider`, Firebase services, `go_router`,
+/// Material 3 theming, and localization delegates.
 class MentorioApp extends StatefulWidget {
   const MentorioApp({
     required this.dependencies,
@@ -45,10 +50,16 @@ class _MentorioAppState extends State<MentorioApp> {
   @override
   Widget build(BuildContext context) {
     final dependencies = widget.dependencies;
+    final firebase = dependencies.firebaseService;
 
     return MultiProvider(
       providers: <SingleChildWidget>[
         Provider<AppDependencies>.value(value: dependencies),
+        Provider<FirebaseService>.value(value: firebase),
+        Provider<FirebaseAuthService>.value(value: firebase.auth),
+        Provider<FirestoreService>.value(value: firebase.firestore),
+        Provider<FirebaseStorageService>.value(value: firebase.storage),
+        Provider<FirebaseMessagingService>.value(value: firebase.messaging),
         ChangeNotifierProvider<ThemeController>.value(
           value: dependencies.themeController,
         ),

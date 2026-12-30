@@ -5,6 +5,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:mentorio/app/app.dart';
 import 'package:mentorio/app/app_dependencies.dart';
 import 'package:mentorio/core/config/app_config.dart';
+import 'package:mentorio/core/services/firebase_service.dart';
+import 'package:mentorio/core/services/logger_service.dart';
+import 'package:mentorio/firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,12 +15,37 @@ Future<void> main() async {
   // Required by `table_calendar` and `intl` localized date formatting.
   await initializeDateFormatting();
 
-  final dependencies = AppDependencies.create(
-    config: AppConfig.development(),
+  final config = AppConfig.development();
+  final logger = AppLogger(enabled: config.enableLogging);
+  final firebaseService = FirebaseService(logger: logger);
+
+  // Connects Firebase Core, Auth, Firestore, Storage, and FCM when configured
+  // via `flutterfire configure` or `--dart-define`.
+  final firebaseReady = await firebaseService.initialize(
+    options: DefaultFirebaseOptions.currentPlatformOrNull,
+    webVapidKey: DefaultFirebaseOptions.webVapidKey.isNotEmpty
+        ? DefaultFirebaseOptions.webVapidKey
+        : null,
+    onForegroundMessage: (message) {
+      logger.info(
+        'FCM foreground message: ${message.notification?.title ?? message.messageId}',
+        tag: 'FCM',
+      );
+    },
+    onMessageOpenedApp: (message) {
+      logger.info(
+        'FCM notification opened app: ${message.messageId}',
+        tag: 'FCM',
+      );
+    },
   );
 
-  // Safe bootstrap: logs a reminder until `flutterfire configure` is run.
-  await dependencies.firebaseService.initialize();
+  final dependencies = AppDependencies.create(
+    config: config,
+    logger: logger,
+    firebaseService: firebaseService,
+    useFirestore: firebaseReady,
+  );
 
   // Initializes Android local notifications & timezone DB (no-op on Web).
   await dependencies.notificationService.initialize();

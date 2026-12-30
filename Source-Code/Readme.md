@@ -60,11 +60,26 @@ Aligned for **Dart `>=3.12.0 <4.0.0`** and **Flutter `>=3.44.0`** with zero know
 | Charts | `fl_chart` | `^1.3.2` | Used in `ProgressChartCard` on the Home dashboard. |
 | Persistence | `shared_preferences` | `^2.5.3` | Backs `SharedPreferencesStorageService` (`SharedPreferencesAsync`). |
 
-### Enabling Firebase
+### Enabling Firebase (Android & Web)
 
-1. Install the FlutterFire CLI and run `flutterfire configure` inside `Source-Code/`.
-2. Uncomment `id "com.google.gms.google-services"` in `android/app/build.gradle`.
-3. Pass `DefaultFirebaseOptions.currentPlatform` to `dependencies.firebaseService.initialize(options: ...)` in `lib/main.dart`.
+Mentorio includes full wiring for **Firebase Authentication**, **Cloud Firestore**, **Firebase Storage**, and **Firebase Cloud Messaging (FCM)** (`lib/core/services/firebase/`), plus Firestore repositories (`MentorFirestoreRepository`, `SessionFirestoreRepository`), `firebase.json`, `firestore.rules`, `storage.rules`, Android Google Services auto-activation, and `web/firebase-messaging-sw.js`.
+
+1. **Generate credentials** inside `Source-Code/`:
+   ```powershell
+   dart pub global activate flutterfire_cli
+   flutterfire configure --platforms=android,web
+   ```
+   This creates `android/app/google-services.json` (auto-detected by `android/app/build.gradle`) and populates `lib/firebase_options.dart`.
+   *(Alternatively, supply `--dart-define=FIREBASE_API_KEY=...` values listed in `lib/firebase_options.dart`.)*
+2. **Enable products in Firebase Console**:
+   - **Authentication**: enable Email/Password provider.
+   - **Cloud Firestore**: create a database and deploy `firestore.rules`.
+   - **Storage**: create a default bucket and deploy `storage.rules`.
+   - **Cloud Messaging (Web)**: generate a Web Push certificate (VAPID key), pass it as `--dart-define=FIREBASE_WEB_VAPID_KEY=...`, and update the config object in `web/firebase-messaging-sw.js`.
+3. **Deploy security rules**:
+   ```powershell
+   firebase deploy --only firestore:rules,storage
+   ```
 
 ## Verification & Run Commands
 

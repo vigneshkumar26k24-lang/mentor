@@ -6,19 +6,21 @@ import 'package:mentorio/core/services/notification_service.dart';
 import 'package:mentorio/core/services/storage_service.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/data/datasources/mentor_local_datasource.dart';
+import 'package:mentorio/features/mentors/data/repositories/mentor_firestore_repository.dart';
 import 'package:mentorio/features/mentors/data/repositories/mentor_repository_impl.dart';
 import 'package:mentorio/features/mentors/domain/repositories/mentor_repository.dart';
 import 'package:mentorio/features/mentors/domain/usecases/get_mentors_usecase.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
 import 'package:mentorio/features/sessions/data/datasources/session_local_datasource.dart';
+import 'package:mentorio/features/sessions/data/repositories/session_firestore_repository.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_repository_impl.dart';
 import 'package:mentorio/features/sessions/domain/repositories/session_repository.dart';
 import 'package:mentorio/features/sessions/domain/usecases/get_sessions_usecase.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 
-/// Composition root wiring core services, repositories, use cases,
-/// and presentation controllers together for `MultiProvider` injection.
+/// Composition root wiring core services, Firebase repositories (with local
+/// fallback before Firebase is configured), use cases, and controllers.
 class AppDependencies {
   AppDependencies({
     required this.config,
@@ -44,6 +46,7 @@ class AppDependencies {
     NotificationService? notificationService,
     MentorLocalDataSource? mentorDataSource,
     SessionLocalDataSource? sessionDataSource,
+    bool useFirestore = false,
   }) {
     final resolvedConfig = config ?? AppConfig.development();
     final resolvedLogger =
@@ -56,16 +59,25 @@ class AppDependencies {
             ? const NoOpNotificationService()
             : LocalNotificationService(logger: resolvedLogger));
 
-    final mentorRepository = MentorRepositoryImpl(
-      localDataSource:
-          mentorDataSource ?? const InMemoryMentorLocalDataSource(),
-      logger: resolvedLogger,
-    );
-    final sessionRepository = SessionRepositoryImpl(
-      localDataSource:
-          sessionDataSource ?? const InMemorySessionLocalDataSource(),
-      logger: resolvedLogger,
-    );
+    final MentorRepository mentorRepository = useFirestore
+        ? MentorFirestoreRepository(
+            firestoreService: resolvedFirebase.firestore,
+          )
+        : MentorRepositoryImpl(
+            localDataSource:
+                mentorDataSource ?? const InMemoryMentorLocalDataSource(),
+            logger: resolvedLogger,
+          );
+
+    final SessionRepository sessionRepository = useFirestore
+        ? SessionFirestoreRepository(
+            firestoreService: resolvedFirebase.firestore,
+          )
+        : SessionRepositoryImpl(
+            localDataSource:
+                sessionDataSource ?? const InMemorySessionLocalDataSource(),
+            logger: resolvedLogger,
+          );
 
     final getMentorsUseCase = GetMentorsUseCase(mentorRepository);
     final getSessionsUseCase = GetSessionsUseCase(sessionRepository);
@@ -113,5 +125,6 @@ class AppDependencies {
     homeController.dispose();
     mentorsController.dispose();
     sessionsController.dispose();
+    firebaseService.dispose();
   }
 }

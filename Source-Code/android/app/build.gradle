@@ -2,8 +2,6 @@ plugins {
     id "com.android.application"
     id "kotlin-android"
     id "dev.flutter.flutter-gradle-plugin"
-    // Uncomment after running `flutterfire configure` (generates android/app/google-services.json):
-    // id "com.google.gms.google-services"
 }
 
 def localProperties = new Properties()
@@ -64,4 +62,10 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.5"
+}
+
+// Automatically applies Google Services once `android/app/google-services.json`
+// is placed by `flutterfire configure` or downloaded from Firebase Console.
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
 }

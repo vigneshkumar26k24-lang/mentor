@@ -40,6 +40,20 @@ final class ValidationFailure extends Failure {
   });
 }
 
+final class AuthFailure extends Failure {
+  const AuthFailure({
+    required super.message,
+    super.code = 'auth_error',
+  });
+}
+
+final class FirebaseFailure extends Failure {
+  const FirebaseFailure({
+    required super.message,
+    super.code = 'firebase_error',
+  });
+}
+
 final class UnexpectedFailure extends Failure {
   const UnexpectedFailure({
     super.message = 'Something went wrong. Please try again.',
