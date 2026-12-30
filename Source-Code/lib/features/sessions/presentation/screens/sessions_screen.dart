@@ -20,6 +20,7 @@ class SessionsScreen extends StatefulWidget {
     this.agendaController,
     this.onBookMeeting,
     this.onOpenAgenda,
+    this.onOpenTasks,
     this.onSessionCancelled,
     super.key,
   });
@@ -28,6 +29,7 @@ class SessionsScreen extends StatefulWidget {
   final AgendaController? agendaController;
   final VoidCallback? onBookMeeting;
   final ValueChanged<MentorshipSession>? onOpenAgenda;
+  final ValueChanged<MentorshipSession>? onOpenTasks;
   final VoidCallback? onSessionCancelled;
 
   @override
@@ -130,6 +132,16 @@ class _SessionsScreenState extends State<SessionsScreen> {
                         onPressed: () {
                           Navigator.of(sheetContext).pop();
                           widget.onOpenAgenda!(session);
+                        },
+                      ),
+                    if (widget.onOpenTasks != null)
+                      AppButton(
+                        label: 'Follow-up Tasks',
+                        icon: Icons.checklist_rounded,
+                        variant: AppButtonVariant.outlined,
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          widget.onOpenTasks!(session);
                         },
                       ),
                     if (session.blocksAvailability)

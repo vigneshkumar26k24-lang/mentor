@@ -30,6 +30,12 @@ import 'package:mentorio/features/sessions/presentation/controllers/agenda_contr
 import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
+import 'package:mentorio/features/tasks/data/datasources/task_local_datasource.dart';
+import 'package:mentorio/features/tasks/data/repositories/task_firestore_repository.dart';
+import 'package:mentorio/features/tasks/data/repositories/task_repository_impl.dart';
+import 'package:mentorio/features/tasks/domain/repositories/task_repository.dart';
+import 'package:mentorio/features/tasks/domain/usecases/save_task_usecase.dart';
+import 'package:mentorio/features/tasks/presentation/controllers/tasks_controller.dart';
 
 /// Composition root wiring core services, Firebase repositories (with local
 /// fallback before Firebase is configured), use cases, and controllers.
@@ -43,10 +49,12 @@ class AppDependencies {
     required this.mentorRepository,
     required this.sessionRepository,
     required this.agendaRepository,
+    required this.taskRepository,
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
     required this.bookMeetingUseCase,
     required this.saveAgendaUseCase,
+    required this.saveTaskUseCase,
     required this.roleController,
     required this.authController,
     required this.onboardingController,
@@ -57,6 +65,7 @@ class AppDependencies {
     required this.sessionsController,
     required this.bookingController,
     required this.agendaController,
+    required this.tasksController,
   });
 
   factory AppDependencies.create({
@@ -68,6 +77,7 @@ class AppDependencies {
     MentorLocalDataSource? mentorDataSource,
     SessionLocalDataSource? sessionDataSource,
     AgendaLocalDataSource? agendaDataSource,
+    TaskLocalDataSource? taskDataSource,
     UserRole initialRole = UserRole.user,
     bool initialOnboardingCompleted = false,
     bool useFirestore = false,
@@ -113,10 +123,21 @@ class AppDependencies {
             logger: resolvedLogger,
           );
 
+    final TaskRepository taskRepository = useFirestore
+        ? TaskFirestoreRepository(
+            firestoreService: resolvedFirebase.firestore,
+          )
+        : TaskRepositoryImpl(
+            localDataSource:
+                taskDataSource ?? const InMemoryTaskLocalDataSource(),
+            logger: resolvedLogger,
+          );
+
     final getMentorsUseCase = GetMentorsUseCase(mentorRepository);
     final getSessionsUseCase = GetSessionsUseCase(sessionRepository);
     final bookMeetingUseCase = BookMeetingUseCase(sessionRepository);
     final saveAgendaUseCase = SaveAgendaUseCase(agendaRepository);
+    final saveTaskUseCase = SaveTaskUseCase(taskRepository);
     final resolvedRoleController = UserRoleController(
       storage: resolvedStorage,
       initialRole: initialRole,
@@ -136,10 +157,12 @@ class AppDependencies {
       mentorRepository: mentorRepository,
       sessionRepository: sessionRepository,
       agendaRepository: agendaRepository,
+      taskRepository: taskRepository,
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
       bookMeetingUseCase: bookMeetingUseCase,
       saveAgendaUseCase: saveAgendaUseCase,
+      saveTaskUseCase: saveTaskUseCase,
       roleController: resolvedRoleController,
       authController: resolvedAuthController,
       onboardingController: OnboardingController(
@@ -155,6 +178,7 @@ class AppDependencies {
       homeController: HomeController(
         getMentorsUseCase: getMentorsUseCase,
         getSessionsUseCase: getSessionsUseCase,
+        taskRepository: taskRepository,
         firebaseService: resolvedFirebase,
         authController: resolvedAuthController,
         logger: resolvedLogger,
@@ -178,6 +202,11 @@ class AppDependencies {
         authController: resolvedAuthController,
         roleController: resolvedRoleController,
       ),
+      tasksController: TasksController(
+        taskRepository: taskRepository,
+        saveTaskUseCase: saveTaskUseCase,
+        authController: resolvedAuthController,
+      ),
     );
   }
 
@@ -189,10 +218,12 @@ class AppDependencies {
   final MentorRepository mentorRepository;
   final SessionRepository sessionRepository;
   final AgendaRepository agendaRepository;
+  final TaskRepository taskRepository;
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
   final BookMeetingUseCase bookMeetingUseCase;
   final SaveAgendaUseCase saveAgendaUseCase;
+  final SaveTaskUseCase saveTaskUseCase;
   final UserRoleController roleController;
   final AuthController authController;
   final OnboardingController onboardingController;
@@ -203,6 +234,7 @@ class AppDependencies {
   final SessionsController sessionsController;
   final BookingController bookingController;
   final AgendaController agendaController;
+  final TasksController tasksController;
 
   void dispose() {
     roleController.dispose();
@@ -215,6 +247,7 @@ class AppDependencies {
     sessionsController.dispose();
     bookingController.dispose();
     agendaController.dispose();
+    tasksController.dispose();
     firebaseService.dispose();
   }
 }

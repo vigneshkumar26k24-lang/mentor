@@ -10,6 +10,7 @@ import 'package:mentorio/features/mentors/domain/usecases/get_mentors_usecase.da
 import 'package:mentorio/features/sessions/data/models/mentorship_session_model.dart';
 import 'package:mentorio/features/sessions/domain/entities/mentorship_session.dart';
 import 'package:mentorio/features/sessions/domain/usecases/get_sessions_usecase.dart';
+import 'package:mentorio/features/tasks/domain/repositories/task_repository.dart';
 
 /// Complete snapshot rendered on the personalized Mentorio user dashboard.
 class HomeDashboardData {
@@ -46,17 +47,20 @@ class HomeController extends ChangeNotifier {
   HomeController({
     required GetMentorsUseCase getMentorsUseCase,
     required GetSessionsUseCase getSessionsUseCase,
+    TaskRepository? taskRepository,
     FirebaseService? firebaseService,
     AuthController? authController,
     LoggerService? logger,
   })  : _getMentorsUseCase = getMentorsUseCase,
         _getSessionsUseCase = getSessionsUseCase,
+        _taskRepository = taskRepository,
         _firebaseService = firebaseService,
         _authController = authController,
         _logger = logger ?? const AppLogger(enabled: false);
 
   final GetMentorsUseCase _getMentorsUseCase;
   final GetSessionsUseCase _getSessionsUseCase;
+  final TaskRepository? _taskRepository;
   final FirebaseService? _firebaseService;
   final AuthController? _authController;
   final LoggerService _logger;
@@ -137,6 +141,16 @@ class HomeController extends ChangeNotifier {
       },
     );
 
+    var tasks = _seedTasks();
+    final taskRepo = _taskRepository;
+    if (taskRepo != null) {
+      final tasksResult = await taskRepo.getTasks(userId: 'demo-user');
+      tasksResult.fold(
+        onSuccess: (loadedTasks) => tasks = loadedTasks,
+        onFailure: (_) {},
+      );
+    }
+
     if (error != null) {
       _errorMessage = error;
     } else {
@@ -144,7 +158,7 @@ class HomeController extends ChangeNotifier {
         activeMentorCount: mentorCount,
         upcomingSessions: upcoming,
         completedSessions: completed,
-        tasks: _seedTasks(),
+        tasks: tasks,
         recentActivities: _seedActivities(),
         isLiveFirebase: false,
       );
@@ -184,7 +198,11 @@ class HomeController extends ChangeNotifier {
         collection: FirestoreCollections.userTasks(uid),
         docId: updatedTask.id,
         merge: true,
-        data: <String, dynamic>{'isCompleted': updatedTask.isCompleted},
+        data: <String, dynamic>{
+          'isCompleted': updatedTask.isCompleted,
+          'status': updatedTask.status.name,
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        },
       );
       await firestore.setDocument(
         collection: FirestoreCollections.userActivities(uid),
@@ -193,6 +211,14 @@ class HomeController extends ChangeNotifier {
         data: activity.toJson(),
       );
       return; // Live stream updates `_data` automatically.
+    }
+
+    if (_taskRepository != null) {
+      await _taskRepository.updateTaskStatus(
+        userId: 'demo-user',
+        taskId: updatedTask.id,
+        status: updatedTask.status,
+      );
     }
 
     final updatedTasks = List<MentorshipTask>.from(current.tasks);

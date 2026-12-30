@@ -12,6 +12,9 @@ abstract final class AppRoutes {
 
   // Normal user routes.
   static const String home = '/';
+  static const String tasks = '/tasks';
+  static String tasksForSession(String sessionId) =>
+      '$tasks?sessionId=${Uri.encodeQueryComponent(sessionId)}';
   static const String mentors = '/mentors';
   static String mentorDetail(String mentorId) => '$mentors/$mentorId';
   static const String sessions = '/sessions';

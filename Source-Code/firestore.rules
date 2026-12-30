@@ -107,10 +107,25 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
-    // Personal dashboard tasks are private to the owning user.
+    // Personal and mentor-assigned follow-up tasks for a user.
     match /users/{userId}/tasks/{taskId} {
-      allow read, write: if request.auth != null
-        && (request.auth.uid == userId || isAdmin());
+      allow read, update, delete: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || isAdmin()
+          || resource.data.get('mentorId', '') == request.auth.uid
+        );
+      allow create: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || isAdmin()
+          || request.resource.data.get('mentorId', '') == request.auth.uid
+        )
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.dueDate is string
+        && request.resource.data.status in ['pending', 'inProgress', 'completed']
+        && request.resource.data.priority in ['low', 'normal', 'high'];
     }
 
     // Recent activity feed items are private to the owning user.

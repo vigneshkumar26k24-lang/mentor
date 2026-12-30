@@ -36,6 +36,8 @@ import 'package:mentorio/features/sessions/presentation/screens/meeting_agenda_s
 import 'package:mentorio/features/sessions/presentation/screens/sessions_screen.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:mentorio/features/settings/presentation/screens/settings_screen.dart';
+import 'package:mentorio/features/tasks/presentation/controllers/tasks_controller.dart';
+import 'package:mentorio/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:mentorio/shared/widgets/empty_state_view.dart';
 import 'package:provider/provider.dart';
 
@@ -204,8 +206,29 @@ abstract final class AppRouter {
                       onExploreMentors: () => context.go(AppRoutes.mentors),
                       onOpenSessions: () => context.go(AppRoutes.sessions),
                       onOpenSettings: () => context.go(AppRoutes.settings),
+                      onOpenTasks: () => context.go(AppRoutes.tasks),
                     );
                   },
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: 'tasks',
+                      builder: (context, state) {
+                        final sessionId =
+                            state.uri.queryParameters['sessionId'];
+                        final homeController = context.read<HomeController>();
+                        return TasksScreen(
+                          tasksController: context.read<TasksController>(),
+                          sessionsController:
+                              context.read<SessionsController>(),
+                          mentorsController: context.read<MentorsController>(),
+                          initialSessionId: sessionId,
+                          onBack: () => context.go(AppRoutes.home),
+                          onTasksChanged: () =>
+                              unawaited(homeController.loadDashboard()),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -252,6 +275,8 @@ abstract final class AppRouter {
                       onBookMeeting: () => context.go(AppRoutes.bookMeeting),
                       onOpenAgenda: (session) =>
                           context.go(AppRoutes.meetingAgenda(session.id)),
+                      onOpenTasks: (session) =>
+                          context.go(AppRoutes.tasksForSession(session.id)),
                       onSessionCancelled: () =>
                           unawaited(homeController.loadDashboard()),
                     );

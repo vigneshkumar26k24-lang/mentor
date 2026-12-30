@@ -25,6 +25,7 @@ class HomeScreen extends StatefulWidget {
     required this.onExploreMentors,
     required this.onOpenSessions,
     required this.onOpenSettings,
+    this.onOpenTasks,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onExploreMentors;
   final VoidCallback onOpenSessions;
   final VoidCallback onOpenSettings;
+  final VoidCallback? onOpenTasks;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -155,6 +157,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       subtitle: pendingTasks.isEmpty
                           ? 'All caught up! Great job.'
                           : '${pendingTasks.length} action item(s) waiting for you.',
+                      actionLabel:
+                          widget.onOpenTasks != null ? 'Manage' : null,
+                      onActionPressed: widget.onOpenTasks,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     if (data.tasks.isEmpty)

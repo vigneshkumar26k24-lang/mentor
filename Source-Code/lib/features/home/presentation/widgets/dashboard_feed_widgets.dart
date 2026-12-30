@@ -20,6 +20,7 @@ class TaskItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isHigh = task.priority == 'high';
+    final isInProgress = task.status == TaskStatus.inProgress;
 
     return AppCard(
       onTap: onToggle,
@@ -50,6 +51,15 @@ class TaskItemCard extends StatelessWidget {
                         : theme.colorScheme.onSurface,
                   ),
                 ),
+                if (task.description.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    task.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text(
                   'Due ${DateFormatter.shortDate(task.dueDate)}',
@@ -58,7 +68,14 @@ class TaskItemCard extends StatelessWidget {
               ],
             ),
           ),
-          if (isHigh && !task.isCompleted) ...<Widget>[
+          if (isInProgress) ...<Widget>[
+            const SizedBox(width: AppSpacing.sm),
+            const AppStatusBadge(
+              label: 'In Progress',
+              tone: AppStatusTone.info,
+              icon: Icons.autorenew_rounded,
+            ),
+          ] else if (isHigh && !task.isCompleted) ...<Widget>[
             const SizedBox(width: AppSpacing.sm),
             const AppStatusBadge(
               label: 'Priority',

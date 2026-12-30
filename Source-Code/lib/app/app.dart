@@ -21,6 +21,7 @@ import 'package:mentorio/features/sessions/presentation/controllers/agenda_contr
 import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
+import 'package:mentorio/features/tasks/presentation/controllers/tasks_controller.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
@@ -101,6 +102,9 @@ class _MentorioAppState extends State<MentorioApp> {
         ),
         ChangeNotifierProvider<AgendaController>.value(
           value: dependencies.agendaController,
+        ),
+        ChangeNotifierProvider<TasksController>.value(
+          value: dependencies.tasksController,
         ),
       ],
       child: Consumer<ThemeController>(
