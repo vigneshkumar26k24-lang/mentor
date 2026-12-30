@@ -9,6 +9,7 @@ import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/theme/app_colors.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/core/utils/responsive.dart';
+import 'package:mentorio/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:mentorio/shared/widgets/app_button.dart';
 import 'package:mentorio/shared/widgets/app_scaffold_shell.dart';
@@ -68,6 +69,7 @@ class AppShellPage extends StatelessWidget {
       actionIcon: Icons.logout_rounded,
       actionTooltip: 'Sign out',
       onAction: () => unawaited(_signOut(context)),
+      onOpenNotifications: () => context.go(AppRoutes.notifications),
     );
   }
 }
@@ -159,6 +161,7 @@ class _RoleShellHost extends StatelessWidget {
     required this.actionIcon,
     required this.actionTooltip,
     required this.onAction,
+    this.onOpenNotifications,
   });
 
   final StatefulNavigationShell navigationShell;
@@ -169,6 +172,7 @@ class _RoleShellHost extends StatelessWidget {
   final IconData actionIcon;
   final String actionTooltip;
   final VoidCallback onAction;
+  final VoidCallback? onOpenNotifications;
 
   void _onSelectTab(int index) {
     navigationShell.goBranch(
@@ -198,6 +202,8 @@ class _RoleShellHost extends StatelessWidget {
           );
 
     final authController = context.watch<AuthController>();
+    final notificationsController = context.watch<NotificationsController>();
+    final unreadNotifications = notificationsController.unreadCount;
     final showVerifyBanner =
         authController.isFirebaseConfigured && !authController.isEmailVerified;
     final theme = Theme.of(context);
@@ -251,6 +257,18 @@ class _RoleShellHost extends StatelessWidget {
       accentColor: accentColor,
       sidebarFooter: footer,
       actions: <Widget>[
+        if (onOpenNotifications != null)
+          IconButton(
+            tooltip: 'Notifications',
+            icon: Badge(
+              isLabelVisible: unreadNotifications > 0,
+              label: Text(
+                unreadNotifications > 99 ? '99+' : '$unreadNotifications',
+              ),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+            onPressed: onOpenNotifications,
+          ),
         IconButton(
           tooltip: actionTooltip,
           icon: Icon(actionIcon),

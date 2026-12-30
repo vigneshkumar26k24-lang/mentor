@@ -13,6 +13,11 @@ import 'package:mentorio/features/mentors/data/repositories/mentor_repository_im
 import 'package:mentorio/features/mentors/domain/repositories/mentor_repository.dart';
 import 'package:mentorio/features/mentors/domain/usecases/get_mentors_usecase.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
+import 'package:mentorio/features/notifications/data/datasources/notification_local_datasource.dart';
+import 'package:mentorio/features/notifications/data/repositories/notification_firestore_repository.dart';
+import 'package:mentorio/features/notifications/data/repositories/notification_repository_impl.dart';
+import 'package:mentorio/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:mentorio/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/sessions/data/datasources/agenda_local_datasource.dart';
@@ -50,6 +55,7 @@ class AppDependencies {
     required this.sessionRepository,
     required this.agendaRepository,
     required this.taskRepository,
+    required this.notificationRepository,
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
     required this.bookMeetingUseCase,
@@ -66,6 +72,7 @@ class AppDependencies {
     required this.bookingController,
     required this.agendaController,
     required this.tasksController,
+    required this.notificationsController,
   });
 
   factory AppDependencies.create({
@@ -78,6 +85,7 @@ class AppDependencies {
     SessionLocalDataSource? sessionDataSource,
     AgendaLocalDataSource? agendaDataSource,
     TaskLocalDataSource? taskDataSource,
+    NotificationLocalDataSource? notificationDataSource,
     UserRole initialRole = UserRole.user,
     bool initialOnboardingCompleted = false,
     bool useFirestore = false,
@@ -133,6 +141,16 @@ class AppDependencies {
             logger: resolvedLogger,
           );
 
+    final NotificationRepository notificationRepository = useFirestore
+        ? NotificationFirestoreRepository(
+            firestoreService: resolvedFirebase.firestore,
+          )
+        : NotificationRepositoryImpl(
+            localDataSource: notificationDataSource ??
+                const InMemoryNotificationLocalDataSource(),
+            logger: resolvedLogger,
+          );
+
     final getMentorsUseCase = GetMentorsUseCase(mentorRepository);
     final getSessionsUseCase = GetSessionsUseCase(sessionRepository);
     final bookMeetingUseCase = BookMeetingUseCase(sessionRepository);
@@ -158,6 +176,7 @@ class AppDependencies {
       sessionRepository: sessionRepository,
       agendaRepository: agendaRepository,
       taskRepository: taskRepository,
+      notificationRepository: notificationRepository,
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
       bookMeetingUseCase: bookMeetingUseCase,
@@ -207,6 +226,13 @@ class AppDependencies {
         saveTaskUseCase: saveTaskUseCase,
         authController: resolvedAuthController,
       ),
+      notificationsController: NotificationsController(
+        notificationRepository: notificationRepository,
+        storage: resolvedStorage,
+        notificationService: resolvedNotifications,
+        authController: resolvedAuthController,
+        logger: resolvedLogger,
+      ),
     );
   }
 
@@ -219,6 +245,7 @@ class AppDependencies {
   final SessionRepository sessionRepository;
   final AgendaRepository agendaRepository;
   final TaskRepository taskRepository;
+  final NotificationRepository notificationRepository;
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
   final BookMeetingUseCase bookMeetingUseCase;
@@ -235,6 +262,7 @@ class AppDependencies {
   final BookingController bookingController;
   final AgendaController agendaController;
   final TasksController tasksController;
+  final NotificationsController notificationsController;
 
   void dispose() {
     roleController.dispose();
@@ -248,6 +276,7 @@ class AppDependencies {
     bookingController.dispose();
     agendaController.dispose();
     tasksController.dispose();
+    notificationsController.dispose();
     firebaseService.dispose();
   }
 }

@@ -7,6 +7,7 @@ import 'package:mentorio/app/app_dependencies.dart';
 import 'package:mentorio/core/config/app_config.dart';
 import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/services/logger_service.dart';
+import 'package:mentorio/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:mentorio/firebase_options.dart';
 
 Future<void> main() async {
@@ -18,6 +19,8 @@ Future<void> main() async {
   final config = AppConfig.development();
   final logger = AppLogger(enabled: config.enableLogging);
   final firebaseService = FirebaseService(logger: logger);
+
+  NotificationsController? notificationsController;
 
   // Connects Firebase Core, Auth, Firestore, Storage, and FCM when configured
   // via `flutterfire configure` or `--dart-define`.
@@ -31,12 +34,23 @@ Future<void> main() async {
         'FCM foreground message: ${message.notification?.title ?? message.messageId}',
         tag: 'FCM',
       );
+      unawaited(
+        notificationsController?.handleRemoteMessage(
+          message,
+          displayLocal: true,
+        ),
+      );
     },
     onMessageOpenedApp: (message) {
       logger.info(
         'FCM notification opened app: ${message.messageId}',
         tag: 'FCM',
       );
+      unawaited(notificationsController?.handleRemoteMessage(message));
+    },
+    onTokenRefresh: (token) {
+      logger.debug('FCM token refreshed.', tag: 'FCM');
+      unawaited(notificationsController?.registerFcmToken(token));
     },
   );
 
@@ -46,6 +60,7 @@ Future<void> main() async {
     firebaseService: firebaseService,
     useFirestore: firebaseReady,
   );
+  notificationsController = dependencies.notificationsController;
 
   // Initializes Android local notifications & timezone DB (no-op on Web).
   await dependencies.notificationService.initialize();
@@ -55,6 +70,25 @@ Future<void> main() async {
   await dependencies.roleController.loadRole();
   await dependencies.authController.initialize();
   await dependencies.themeController.loadThemeMode();
+  await dependencies.notificationsController.loadPreferences();
+  unawaited(dependencies.notificationsController.loadNotifications());
+
+  // Capture initial FCM token and cold-start notification payload if Firebase is ready.
+  if (firebaseReady) {
+    if (firebaseService.fcmToken != null) {
+      unawaited(
+        dependencies.notificationsController
+            .registerFcmToken(firebaseService.fcmToken),
+      );
+    }
+    final initialMessage = await firebaseService.messaging.getInitialMessage();
+    if (initialMessage != null) {
+      unawaited(
+        dependencies.notificationsController
+            .handleRemoteMessage(initialMessage),
+      );
+    }
+  }
 
   runZonedGuarded(
     () {

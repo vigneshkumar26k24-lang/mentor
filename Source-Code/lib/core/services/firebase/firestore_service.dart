@@ -12,11 +12,15 @@ abstract final class FirestoreCollections {
   static const String bookingSlots = 'bookingSlots';
   static const String messages = 'messages';
   static const String fcmTokens = 'fcmTokens';
+  static const String notifications = 'notifications';
   static const String tasks = 'tasks';
   static const String activities = 'activities';
 
   static String userTasks(String userId) => '$users/$userId/$tasks';
   static String userActivities(String userId) => '$users/$userId/$activities';
+  static String userNotifications(String userId) =>
+      '$users/$userId/$notifications';
+  static String userFcmTokens(String userId) => '$users/$userId/$fcmTokens';
 }
 
 /// Connects Cloud Firestore with offline persistence enabled for Android & Web.

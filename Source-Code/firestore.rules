@@ -107,6 +107,25 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    // In-app Notification Centre entries for booking requests, approvals,
+    // reminders, cancellations, and task deadlines.
+    match /users/{userId}/notifications/{notificationId} {
+      allow read, update, delete: if request.auth != null
+        && (request.auth.uid == userId || isAdmin());
+      allow create: if request.auth != null
+        && request.resource.data.title is string
+        && request.resource.data.body is string
+        && request.resource.data.type in [
+          'bookingRequest',
+          'meetingApproved',
+          'meetingReminder',
+          'meetingCancelled',
+          'taskDeadline',
+          'general'
+        ]
+        && request.resource.data.createdAt is string;
+    }
+
     // Personal and mentor-assigned follow-up tasks for a user.
     match /users/{userId}/tasks/{taskId} {
       allow read, update, delete: if request.auth != null

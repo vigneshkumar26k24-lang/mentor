@@ -15,6 +15,7 @@ import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/theme/app_theme.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
+import 'package:mentorio/features/notifications/presentation/controllers/notifications_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/agenda_controller.dart';
@@ -105,6 +106,9 @@ class _MentorioAppState extends State<MentorioApp> {
         ),
         ChangeNotifierProvider<TasksController>.value(
           value: dependencies.tasksController,
+        ),
+        ChangeNotifierProvider<NotificationsController>.value(
+          value: dependencies.notificationsController,
         ),
       ],
       child: Consumer<ThemeController>(

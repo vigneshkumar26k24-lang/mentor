@@ -5,10 +5,17 @@ import 'package:mentorio/core/services/logger_service.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Abstraction for local notification initialization and permissions.
+/// Abstraction for local notification initialization, permissions, and display
+/// of foreground FCM messages on Android.
 abstract interface class NotificationService {
   Future<void> initialize();
   Future<bool> requestPermissions();
+  Future<void> showNotification({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  });
 }
 
 /// No-op implementation used on Web or in automated tests.
@@ -20,6 +27,14 @@ class NoOpNotificationService implements NotificationService {
 
   @override
   Future<bool> requestPermissions() async => false;
+
+  @override
+  Future<void> showNotification({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {}
 }
 
 /// Android local notifications implementation with timezone database support.
@@ -29,6 +44,11 @@ class LocalNotificationService implements NotificationService {
     FlutterLocalNotificationsPlugin? plugin,
   })  : _logger = logger,
         _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  static const String _channelId = 'mentorio_notifications';
+  static const String _channelName = 'Mentorio Updates';
+  static const String _channelDescription =
+      'Booking requests, meeting approvals, reminders, cancellations, and task deadlines.';
 
   final LoggerService _logger;
   final FlutterLocalNotificationsPlugin _plugin;
@@ -81,5 +101,44 @@ class LocalNotificationService implements NotificationService {
         AndroidFlutterLocalNotificationsPlugin>();
     final granted = await androidPlugin?.requestNotificationsPermission();
     return granted ?? false;
+  }
+
+  @override
+  Future<void> showNotification({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    if (kIsWeb) {
+      return;
+    }
+    if (!_initialized) {
+      await initialize();
+    }
+    try {
+      const androidDetails = AndroidNotificationDetails(
+        _channelId,
+        _channelName,
+        channelDescription: _channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+      );
+      const details = NotificationDetails(android: androidDetails);
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: payload,
+      );
+    } on Exception catch (error, stackTrace) {
+      _logger.error(
+        'Failed to display local notification',
+        tag: 'NotificationService',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 }

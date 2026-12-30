@@ -21,6 +21,9 @@ import 'package:mentorio/features/home/presentation/screens/home_screen.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
 import 'package:mentorio/features/mentors/presentation/screens/mentor_detail_screen.dart';
 import 'package:mentorio/features/mentors/presentation/screens/mentors_screen.dart';
+import 'package:mentorio/features/notifications/domain/entities/app_notification.dart';
+import 'package:mentorio/features/notifications/presentation/controllers/notifications_controller.dart';
+import 'package:mentorio/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:mentorio/features/onboarding/presentation/screens/splash_screen.dart';
@@ -216,6 +219,16 @@ abstract final class AppRouter {
                   },
                   routes: <RouteBase>[
                     GoRoute(
+                      path: 'notifications',
+                      builder: (context, state) {
+                        return NotificationsScreen(
+                          controller: context.read<NotificationsController>(),
+                          onBack: () => context.go(AppRoutes.home),
+                          onOpenRoute: context.go,
+                        );
+                      },
+                    ),
+                    GoRoute(
                       path: 'tasks',
                       builder: (context, state) {
                         final sessionId =
@@ -285,8 +298,22 @@ abstract final class AppRouter {
                           context.go(AppRoutes.meetingAgenda(session.id)),
                       onOpenTasks: (session) =>
                           context.go(AppRoutes.tasksForSession(session.id)),
-                      onSessionCancelled: () =>
-                          unawaited(homeController.loadDashboard()),
+                      onSessionCancelled: () {
+                        unawaited(homeController.loadDashboard());
+                        unawaited(
+                          context
+                              .read<NotificationsController>()
+                              .emitEventNotification(
+                                title: 'Meeting Cancelled',
+                                body:
+                                    'A scheduled meeting was cancelled and its time slot was released.',
+                                type: AppNotificationType.meetingCancelled,
+                                route: AppRoutes.meetingHistoryWithStatus(
+                                  SessionStatus.cancelled.name,
+                                ),
+                              ),
+                        );
+                      },
                     );
                   },
                   routes: <RouteBase>[
@@ -335,9 +362,20 @@ abstract final class AppRouter {
                           menteeId: menteeId,
                           initialMentorId: mentorId,
                           onBack: () => context.go(AppRoutes.sessions),
-                          onBooked: (_) {
+                          onBooked: (sessionId) {
                             unawaited(sessionsController.loadSessions());
                             unawaited(homeController.loadDashboard());
+                            unawaited(
+                              context
+                                  .read<NotificationsController>()
+                                  .emitEventNotification(
+                                    title: 'Booking Request Submitted',
+                                    body:
+                                        'Your meeting request has been saved and is awaiting mentor approval.',
+                                    type: AppNotificationType.bookingRequest,
+                                    relatedSessionId: sessionId,
+                                  ),
+                            );
                             context.go(AppRoutes.sessions);
                           },
                         );
@@ -403,8 +441,20 @@ abstract final class AppRouter {
                               context.go(AppRoutes.tasksForSession(session.id)),
                           onBookAgain: (mentorId) =>
                               context.go(AppRoutes.bookMeetingFor(mentorId)),
-                          onSessionCancelled: () =>
-                              unawaited(homeController.loadDashboard()),
+                          onSessionCancelled: () {
+                            unawaited(homeController.loadDashboard());
+                            unawaited(
+                              context
+                                  .read<NotificationsController>()
+                                  .emitEventNotification(
+                                    title: 'Meeting Cancelled',
+                                    body:
+                                        'The meeting was cancelled and the reserved time slot was released.',
+                                    type: AppNotificationType.meetingCancelled,
+                                    relatedSessionId: sessionId,
+                                  ),
+                            );
+                          },
                         );
                       },
                     ),

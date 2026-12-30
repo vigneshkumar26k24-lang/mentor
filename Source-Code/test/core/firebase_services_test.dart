@@ -39,6 +39,7 @@ void main() {
       expect(FirestoreCollections.agendas, 'agendas');
       expect(FirestoreCollections.bookingSlots, 'bookingSlots');
       expect(FirestoreCollections.fcmTokens, 'fcmTokens');
+      expect(FirestoreCollections.notifications, 'notifications');
     });
 
     test('FirebaseAuthService maps common error codes cleanly', () {

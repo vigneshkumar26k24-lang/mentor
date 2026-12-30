@@ -30,8 +30,10 @@ class FirebaseService {
   final FirebaseMessagingService messaging;
 
   bool _isInitialized = false;
+  String? _fcmToken;
 
   bool get isInitialized => _isInitialized;
+  String? get fcmToken => _fcmToken;
 
   Future<bool> initialize({
     FirebaseOptions? options,
@@ -71,11 +73,14 @@ class FirebaseService {
         );
       }
 
-      await messaging.initialize(
+      _fcmToken = await messaging.initialize(
         webVapidKey: webVapidKey,
         onForegroundMessage: onForegroundMessage,
         onMessageOpenedApp: onMessageOpenedApp,
-        onTokenRefresh: onTokenRefresh,
+        onTokenRefresh: (token) {
+          _fcmToken = token;
+          onTokenRefresh?.call(token);
+        },
       );
 
       _logger.info(
