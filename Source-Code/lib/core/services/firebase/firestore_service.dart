@@ -8,6 +8,7 @@ abstract final class FirestoreCollections {
   static const String users = 'users';
   static const String mentors = 'mentors';
   static const String sessions = 'sessions';
+  static const String bookingSlots = 'bookingSlots';
   static const String messages = 'messages';
   static const String fcmTokens = 'fcmTokens';
   static const String tasks = 'tasks';

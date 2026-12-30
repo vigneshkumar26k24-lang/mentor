@@ -20,6 +20,7 @@ class SessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final (label, tone) = switch (session.status) {
+      SessionStatus.requested => ('Requested', AppStatusTone.warning),
       SessionStatus.upcoming => ('Upcoming', AppStatusTone.info),
       SessionStatus.completed => ('Completed', AppStatusTone.success),
       SessionStatus.cancelled => ('Cancelled', AppStatusTone.error),
@@ -58,6 +59,15 @@ class SessionCard extends StatelessWidget {
                   'with ${session.mentorName} • ${session.durationMinutes} min',
                   style: theme.textTheme.bodyMedium,
                 ),
+                if (session.purpose.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    session.purpose,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(
                   spacing: AppSpacing.sm,

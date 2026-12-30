@@ -15,6 +15,9 @@ abstract final class AppRoutes {
   static const String mentors = '/mentors';
   static String mentorDetail(String mentorId) => '$mentors/$mentorId';
   static const String sessions = '/sessions';
+  static const String bookMeeting = '/sessions/book';
+  static String bookMeetingFor(String mentorId) =>
+      '$bookMeeting?mentorId=${Uri.encodeQueryComponent(mentorId)}';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';
   static const String settings = '/settings';

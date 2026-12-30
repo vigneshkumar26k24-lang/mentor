@@ -7,7 +7,7 @@ class GetSessionsUseCase {
 
   final SessionRepository _repository;
 
-  Future<Result<List<MentorshipSession>>> call() {
-    return _repository.getSessions();
+  Future<Result<List<MentorshipSession>>> call({String? menteeId}) {
+    return _repository.getSessions(menteeId: menteeId);
   }
 }

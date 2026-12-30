@@ -40,6 +40,14 @@ final class ValidationFailure extends Failure {
   });
 }
 
+final class ConflictFailure extends Failure {
+  const ConflictFailure({
+    super.message =
+        'This time slot is already booked. Please choose another time.',
+    super.code = 'slot_conflict',
+  });
+}
+
 final class AuthFailure extends Failure {
   const AuthFailure({
     required super.message,

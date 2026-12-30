@@ -20,12 +20,14 @@ class MentorDetailScreen extends StatefulWidget {
     required this.mentorId,
     required this.controller,
     required this.onBack,
+    this.onRequestSession,
     super.key,
   });
 
   final String mentorId;
   final MentorsController controller;
   final VoidCallback onBack;
+  final ValueChanged<Mentor>? onRequestSession;
 
   @override
   State<MentorDetailScreen> createState() => _MentorDetailScreenState();
@@ -51,6 +53,11 @@ class _MentorDetailScreenState extends State<MentorDetailScreen> {
   }
 
   void _requestSession(Mentor mentor) {
+    final callback = widget.onRequestSession;
+    if (callback != null) {
+      callback(mentor);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

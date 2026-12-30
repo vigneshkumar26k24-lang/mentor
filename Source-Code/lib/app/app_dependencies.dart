@@ -19,7 +19,9 @@ import 'package:mentorio/features/sessions/data/datasources/session_local_dataso
 import 'package:mentorio/features/sessions/data/repositories/session_firestore_repository.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_repository_impl.dart';
 import 'package:mentorio/features/sessions/domain/repositories/session_repository.dart';
+import 'package:mentorio/features/sessions/domain/usecases/book_meeting_usecase.dart';
 import 'package:mentorio/features/sessions/domain/usecases/get_sessions_usecase.dart';
+import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 
@@ -36,6 +38,7 @@ class AppDependencies {
     required this.sessionRepository,
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
+    required this.bookMeetingUseCase,
     required this.roleController,
     required this.authController,
     required this.onboardingController,
@@ -44,6 +47,7 @@ class AppDependencies {
     required this.homeController,
     required this.mentorsController,
     required this.sessionsController,
+    required this.bookingController,
   });
 
   factory AppDependencies.create({
@@ -91,6 +95,7 @@ class AppDependencies {
 
     final getMentorsUseCase = GetMentorsUseCase(mentorRepository);
     final getSessionsUseCase = GetSessionsUseCase(sessionRepository);
+    final bookMeetingUseCase = BookMeetingUseCase(sessionRepository);
     final resolvedRoleController = UserRoleController(
       storage: resolvedStorage,
       initialRole: initialRole,
@@ -111,6 +116,7 @@ class AppDependencies {
       sessionRepository: sessionRepository,
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
+      bookMeetingUseCase: bookMeetingUseCase,
       roleController: resolvedRoleController,
       authController: resolvedAuthController,
       onboardingController: OnboardingController(
@@ -135,6 +141,13 @@ class AppDependencies {
       ),
       sessionsController: SessionsController(
         getSessionsUseCase: getSessionsUseCase,
+        sessionRepository: sessionRepository,
+        authController: resolvedAuthController,
+        roleController: resolvedRoleController,
+      ),
+      bookingController: BookingController(
+        sessionRepository: sessionRepository,
+        bookMeetingUseCase: bookMeetingUseCase,
       ),
     );
   }
@@ -148,6 +161,7 @@ class AppDependencies {
   final SessionRepository sessionRepository;
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
+  final BookMeetingUseCase bookMeetingUseCase;
   final UserRoleController roleController;
   final AuthController authController;
   final OnboardingController onboardingController;
@@ -156,6 +170,7 @@ class AppDependencies {
   final HomeController homeController;
   final MentorsController mentorsController;
   final SessionsController sessionsController;
+  final BookingController bookingController;
 
   void dispose() {
     roleController.dispose();
@@ -166,6 +181,7 @@ class AppDependencies {
     homeController.dispose();
     mentorsController.dispose();
     sessionsController.dispose();
+    bookingController.dispose();
     firebaseService.dispose();
   }
 }

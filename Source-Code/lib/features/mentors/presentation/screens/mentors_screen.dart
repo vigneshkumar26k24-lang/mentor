@@ -14,11 +14,13 @@ class MentorsScreen extends StatefulWidget {
   const MentorsScreen({
     required this.controller,
     this.onOpenMentorDetail,
+    this.onRequestSession,
     super.key,
   });
 
   final MentorsController controller;
   final ValueChanged<Mentor>? onOpenMentorDetail;
+  final ValueChanged<Mentor>? onRequestSession;
 
   @override
   State<MentorsScreen> createState() => _MentorsScreenState();
@@ -43,6 +45,11 @@ class _MentorsScreenState extends State<MentorsScreen> {
   }
 
   void _onConnect(Mentor mentor) {
+    final callback = widget.onRequestSession;
+    if (callback != null) {
+      callback(mentor);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

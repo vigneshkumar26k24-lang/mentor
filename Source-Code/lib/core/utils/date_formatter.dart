@@ -16,15 +16,17 @@ abstract final class DateFormatter {
   ];
 
   static String shortDate(DateTime dateTime) {
-    final month = _months[dateTime.month - 1];
-    return '$month ${dateTime.day}, ${dateTime.year}';
+    final local = dateTime.toLocal();
+    final month = _months[local.month - 1];
+    return '$month ${local.day}, ${local.year}';
   }
 
   static String time12Hour(DateTime dateTime) {
-    final hour24 = dateTime.hour;
+    final local = dateTime.toLocal();
+    final hour24 = local.hour;
     final period = hour24 >= 12 ? 'PM' : 'AM';
     final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
-    final minute = dateTime.minute.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
     return '$hour12:$minute $period';
   }
 

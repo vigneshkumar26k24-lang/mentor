@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_shell_page.dart';
@@ -25,7 +27,9 @@ import 'package:mentorio/features/onboarding/presentation/screens/splash_screen.
 import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:mentorio/features/profile/presentation/screens/profile_screen.dart';
+import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
+import 'package:mentorio/features/sessions/presentation/screens/book_meeting_screen.dart';
 import 'package:mentorio/features/sessions/presentation/screens/sessions_screen.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:mentorio/features/settings/presentation/screens/settings_screen.dart';
@@ -211,6 +215,8 @@ abstract final class AppRouter {
                       controller: context.read<MentorsController>(),
                       onOpenMentorDetail: (mentor) =>
                           context.go(AppRoutes.mentorDetail(mentor.id)),
+                      onRequestSession: (mentor) =>
+                          context.go(AppRoutes.bookMeetingFor(mentor.id)),
                     );
                   },
                   routes: <RouteBase>[
@@ -222,6 +228,8 @@ abstract final class AppRouter {
                           mentorId: mentorId,
                           controller: context.read<MentorsController>(),
                           onBack: () => context.go(AppRoutes.mentors),
+                          onRequestSession: (mentor) =>
+                              context.go(AppRoutes.bookMeetingFor(mentor.id)),
                         );
                       },
                     ),
@@ -234,10 +242,40 @@ abstract final class AppRouter {
                 GoRoute(
                   path: AppRoutes.sessions,
                   builder: (context, state) {
+                    final homeController = context.read<HomeController>();
                     return SessionsScreen(
                       controller: context.read<SessionsController>(),
+                      onBookMeeting: () => context.go(AppRoutes.bookMeeting),
+                      onSessionCancelled: () =>
+                          unawaited(homeController.loadDashboard()),
                     );
                   },
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: 'book',
+                      builder: (context, state) {
+                        final auth = context.read<AuthController>();
+                        final sessionsController =
+                            context.read<SessionsController>();
+                        final homeController = context.read<HomeController>();
+                        final mentorId = state.uri.queryParameters['mentorId'];
+                        final menteeId =
+                            auth.currentUser?.uid ?? 'demo-user';
+                        return BookMeetingScreen(
+                          bookingController: context.read<BookingController>(),
+                          mentorsController: context.read<MentorsController>(),
+                          menteeId: menteeId,
+                          initialMentorId: mentorId,
+                          onBack: () => context.go(AppRoutes.sessions),
+                          onBooked: (_) {
+                            unawaited(sessionsController.loadSessions());
+                            unawaited(homeController.loadDashboard());
+                            context.go(AppRoutes.sessions);
+                          },
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),

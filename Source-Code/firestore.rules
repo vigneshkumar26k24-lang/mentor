@@ -60,7 +60,31 @@ service cloud.firestore {
         && (
           request.auth.uid == request.resource.data.menteeId
           || request.auth.uid == request.resource.data.mentorId
+        )
+        && request.resource.data.mentorId is string
+        && request.resource.data.menteeId is string
+        && request.resource.data.scheduledAt is string
+        && request.resource.data.durationMinutes is int
+        && request.resource.data.durationMinutes > 0;
+    }
+
+    // Non-sensitive time-slot reservation locks used to atomically prevent
+    // conflicting / double-booked mentor meetings across all users.
+    // Updates are denied so an existing lock can never be overwritten.
+    match /bookingSlots/{slotId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.menteeId == request.auth.uid
+        && request.resource.data.mentorId is string
+        && request.resource.data.sessionId is string
+        && request.resource.data.blockStartMs is int;
+      allow delete: if request.auth != null
+        && (
+          isAdmin()
+          || resource.data.menteeId == request.auth.uid
+          || resource.data.mentorId == request.auth.uid
         );
+      allow update: if false;
     }
 
     // Device FCM tokens are private to the owning user.

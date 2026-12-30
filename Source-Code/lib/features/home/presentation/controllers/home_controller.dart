@@ -122,7 +122,8 @@ class HomeController extends ChangeNotifier {
     sessionsResult.fold(
       onSuccess: (sessions) {
         for (final session in sessions) {
-          if (session.status == SessionStatus.upcoming) {
+          if (session.status == SessionStatus.upcoming ||
+              session.status == SessionStatus.requested) {
             upcoming.add(session);
           } else if (session.status == SessionStatus.completed) {
             completed.add(session);
@@ -282,7 +283,11 @@ class HomeController extends ChangeNotifier {
 
   void _rebuildLiveSnapshot() {
     final upcoming = _liveSessions
-        .where((session) => session.status == SessionStatus.upcoming)
+        .where(
+          (session) =>
+              session.status == SessionStatus.upcoming ||
+              session.status == SessionStatus.requested,
+        )
         .toList()
       ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
 
