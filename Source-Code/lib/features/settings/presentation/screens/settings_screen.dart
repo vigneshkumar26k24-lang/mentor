@@ -6,7 +6,7 @@ import 'package:mentorio/shared/widgets/app_card.dart';
 import 'package:mentorio/shared/widgets/app_section_header.dart';
 import 'package:mentorio/shared/widgets/responsive_layout.dart';
 
-/// Application settings screen (theme mode, app metadata).
+/// Accessible settings screen with theme mode, text-size presets, and app info.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     required this.themeController,
@@ -17,83 +17,180 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
 
     return ResponsiveContentContainer(
-      maxWidth: 800,
+      maxWidth: 840,
       child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            const AppSectionHeader(
-              title: 'Settings',
-              subtitle: 'Customize Mentorio appearance and review app info.',
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppCard(
-              child: ListenableBuilder(
-                listenable: themeController,
-                builder: (context, _) {
-                  return Column(
+        child: ListenableBuilder(
+          listenable: themeController,
+          builder: (context, _) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const AppSectionHeader(
+                  title: 'Settings',
+                  subtitle:
+                      'Adjust contrast theme, text size, and view app details.',
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppCard(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('Appearance', style: textTheme.titleMedium),
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.palette_outlined,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text('Appearance', style: textTheme.titleLarge),
+                        ],
+                      ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Choose how Mentorio renders on Android and Web.',
-                        style: textTheme.bodySmall,
+                        'Choose Light for daytime readability or Dark to reduce glare.',
+                        style: textTheme.bodyMedium,
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      SegmentedButton<ThemeMode>(
-                        segments: const <ButtonSegment<ThemeMode>>[
-                          ButtonSegment<ThemeMode>(
-                            value: ThemeMode.system,
-                            icon: Icon(Icons.brightness_auto_rounded),
-                            label: Text('System'),
-                          ),
-                          ButtonSegment<ThemeMode>(
-                            value: ThemeMode.light,
-                            icon: Icon(Icons.light_mode_rounded),
-                            label: Text('Light'),
-                          ),
-                          ButtonSegment<ThemeMode>(
-                            value: ThemeMode.dark,
-                            icon: Icon(Icons.dark_mode_rounded),
-                            label: Text('Dark'),
-                          ),
-                        ],
-                        selected: <ThemeMode>{themeController.themeMode},
-                        onSelectionChanged: (selection) {
-                          themeController.setThemeMode(selection.first);
-                        },
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<ThemeMode>(
+                          segments: const <ButtonSegment<ThemeMode>>[
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.system,
+                              icon: Icon(Icons.brightness_auto_rounded),
+                              label: Text('System'),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.light,
+                              icon: Icon(Icons.light_mode_rounded),
+                              label: Text('Light'),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.dark,
+                              icon: Icon(Icons.dark_mode_rounded),
+                              label: Text('Dark'),
+                            ),
+                          ],
+                          selected: <ThemeMode>{themeController.themeMode},
+                          onSelectionChanged: (selection) {
+                            themeController.setThemeMode(selection.first);
+                          },
+                        ),
                       ),
                     ],
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text('About', style: textTheme.titleMedium),
-                  const SizedBox(height: AppSpacing.sm),
-                  _InfoRow(label: 'Application', value: AppConstants.appName),
-                  const Divider(),
-                  _InfoRow(
-                    label: 'Version',
-                    value: AppConstants.appVersion,
                   ),
-                  const Divider(),
-                  const _InfoRow(
-                    label: 'Platforms',
-                    value: 'Android & Web (Material 3)',
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.text_fields_rounded,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text('Text Size', style: textTheme.titleLarge),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Enlarge fonts across every screen for easier reading.',
+                        style: textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: AppTextScale.values.map((scale) {
+                          final selected = themeController.textScale == scale;
+                          return ChoiceChip(
+                            selected: selected,
+                            showCheckmark: true,
+                            label: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.xs,
+                                vertical: AppSpacing.xxs,
+                              ),
+                              child: Text(scale.label),
+                            ),
+                            onSelected: (_) =>
+                                themeController.setTextScale(scale),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primaryContainer
+                              .withAlpha(theme.brightness == Brightness.dark ? 70 : 120),
+                          borderRadius: AppRadius.mdBorder,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.visibility_outlined,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  'Preview: Clear, comfortable reading text (${themeController.textScale.label}).',
+                                  style: textTheme.bodyLarge,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ],
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Icon(
+                            Icons.info_outline_rounded,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text('About', style: textTheme.titleLarge),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      const _InfoRow(
+                        label: 'Application',
+                        value: AppConstants.appName,
+                      ),
+                      const Divider(),
+                      const _InfoRow(
+                        label: 'Version',
+                        value: AppConstants.appVersion,
+                      ),
+                      const Divider(),
+                      const _InfoRow(
+                        label: 'Platforms',
+                        value: 'Android & Web (Material 3)',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -114,12 +211,18 @@ class _InfoRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(label, style: textTheme.bodyMedium)),
-          Text(value, style: textTheme.labelLarge),
-        ],
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          children: <Widget>[
+            Text(label, style: textTheme.bodyLarge),
+            Text(value, style: textTheme.titleSmall),
+          ],
+        ),
       ),
     );
   }

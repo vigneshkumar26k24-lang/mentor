@@ -4,7 +4,8 @@ import 'package:mentorio/core/theme/app_colors.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 
-/// Displays weekly mentorship learning hours using `fl_chart`.
+/// Displays weekly mentorship learning hours using `fl_chart` with
+/// high-contrast lines, dots, and readable 14px+ axis labels.
 class ProgressChartCard extends StatelessWidget {
   const ProgressChartCard({
     this.weeklyHours = const <double>[1.5, 2.0, 1.0, 3.0, 2.5, 3.5, 2.0],
@@ -26,6 +27,8 @@ class ProgressChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final lineColor = isDark ? AppColors.primaryLight : AppColors.primary;
     final spots = <FlSpot>[
       for (var i = 0; i < weeklyHours.length; i++)
         FlSpot(i.toDouble(), weeklyHours[i]),
@@ -35,18 +38,30 @@ class ProgressChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            'Weekly Learning Hours',
-            style: theme.textTheme.titleMedium,
+          Row(
+            children: <Widget>[
+              Icon(
+                Icons.show_chart_rounded,
+                color: lineColor,
+                size: AppTouchTargets.iconSize,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  'Weekly Learning Hours',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
             'Mentorship sessions and self-study momentum',
-            style: theme.textTheme.bodySmall,
+            style: theme.textTheme.bodyMedium,
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           SizedBox(
-            height: 190,
+            height: 220,
             child: LineChart(
               LineChartData(
                 minY: 0,
@@ -57,7 +72,7 @@ class ProgressChartCard extends StatelessWidget {
                   horizontalInterval: 1,
                   getDrawingHorizontalLine: (value) => FlLine(
                     color: theme.colorScheme.outline,
-                    strokeWidth: 1,
+                    strokeWidth: 1.2,
                   ),
                 ),
                 borderData: FlBorderData(show: false),
@@ -71,7 +86,7 @@ class ProgressChartCard extends StatelessWidget {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 30,
+                      reservedSize: 42,
                       interval: 1,
                       getTitlesWidget: (value, meta) {
                         if (value % 1 != 0) {
@@ -87,7 +102,7 @@ class ProgressChartCard extends StatelessWidget {
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
-                      reservedSize: 28,
+                      reservedSize: 34,
                       interval: 1,
                       getTitlesWidget: (value, meta) {
                         final index = value.toInt();
@@ -109,12 +124,12 @@ class ProgressChartCard extends StatelessWidget {
                   LineChartBarData(
                     spots: spots,
                     isCurved: true,
-                    color: theme.colorScheme.primary,
-                    barWidth: 3,
+                    color: lineColor,
+                    barWidth: 3.5,
                     dotData: const FlDotData(show: true),
                     belowBarData: BarAreaData(
                       show: true,
-                      color: AppColors.primary.withAlpha(32),
+                      color: lineColor.withAlpha(isDark ? 48 : 34),
                     ),
                   ),
                 ],

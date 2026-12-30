@@ -5,7 +5,7 @@ import 'package:mentorio/features/sessions/domain/entities/mentorship_session.da
 import 'package:mentorio/shared/widgets/app_card.dart';
 import 'package:mentorio/shared/widgets/app_status_badge.dart';
 
-/// Displays an upcoming, completed, or cancelled mentorship session.
+/// Responsive, high-contrast card displaying a mentorship session.
 class SessionCard extends StatelessWidget {
   const SessionCard({
     required this.session,
@@ -28,16 +28,18 @@ class SessionCard extends StatelessWidget {
     return AppCard(
       onTap: onTap,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           DecoratedBox(
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withAlpha(24),
+              color: theme.colorScheme.primary.withAlpha(26),
               borderRadius: AppRadius.mdBorder,
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Icon(
                 Icons.event_note_rounded,
+                size: AppTouchTargets.largeIconSize,
                 color: theme.colorScheme.primary,
               ),
             ),
@@ -50,24 +52,39 @@ class SessionCard extends StatelessWidget {
                 Text(
                   session.topic,
                   style: theme.textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   'with ${session.mentorName} • ${session.durationMinutes} min',
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  DateFormatter.dateAndTime(session.scheduledAt),
-                  style: theme.textTheme.labelSmall,
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 18,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          DateFormatter.dateAndTime(session.scheduledAt),
+                          style: theme.textTheme.labelSmall,
+                        ),
+                      ],
+                    ),
+                    AppStatusBadge(label: label, tone: tone),
+                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          AppStatusBadge(label: label, tone: tone),
         ],
       ),
     );

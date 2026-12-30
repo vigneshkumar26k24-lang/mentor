@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 
-/// Compact KPI / metric card for the home dashboard.
+/// High-contrast KPI / metric card for the home dashboard.
 class StatMetricCard extends StatelessWidget {
   const StatMetricCard({
     required this.label,
@@ -19,19 +19,24 @@ class StatMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return AppCard(
       child: Row(
         children: <Widget>[
           DecoratedBox(
             decoration: BoxDecoration(
-              color: accentColor.withAlpha(26),
+              color: accentColor.withAlpha(isDark ? 48 : 26),
               borderRadius: AppRadius.mdBorder,
             ),
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
-              child: Icon(icon, color: accentColor, size: 22),
+              child: Icon(
+                icon,
+                color: accentColor,
+                size: AppTouchTargets.largeIconSize,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -41,12 +46,13 @@ class StatMetricCard extends StatelessWidget {
               children: <Widget>[
                 Text(
                   value,
-                  style: textTheme.headlineMedium,
+                  style: theme.textTheme.headlineMedium,
                 ),
+                const SizedBox(height: AppSpacing.xxs),
                 Text(
                   label,
-                  style: textTheme.bodySmall,
-                  maxLines: 1,
+                  style: theme.textTheme.bodyMedium,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

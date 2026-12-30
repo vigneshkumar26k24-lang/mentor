@@ -16,4 +16,5 @@ abstract final class AppConstants {
 
   // Local storage keys.
   static const String themeModeKey = 'mentorio_theme_mode';
+  static const String textScaleKey = 'mentorio_text_scale';
 }

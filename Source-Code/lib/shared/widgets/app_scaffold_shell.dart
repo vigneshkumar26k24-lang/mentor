@@ -18,9 +18,9 @@ class AppNavDestination {
   final String route;
 }
 
-/// Adaptive Material 3 navigation shell:
-/// - Mobile: bottom [NavigationBar]
-/// - Tablet: compact [NavigationRail]
+/// Adaptive, senior-friendly Material 3 navigation shell:
+/// - Mobile: tall 76dp bottom [NavigationBar] with clear icons & always-shown labels
+/// - Tablet: spacious compact [NavigationRail]
 /// - Desktop / Web: extended [NavigationRail] with Mentorio brand header
 class AppScaffoldShell extends StatelessWidget {
   const AppScaffoldShell({
@@ -54,23 +54,31 @@ class AppScaffoldShell extends StatelessWidget {
     if (isMobile) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(title),
+          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: actions,
         ),
         body: SafeArea(child: body),
         floatingActionButton: floatingActionButton,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: onDestinationSelected,
-          destinations: destinations
-              .map(
-                (destination) => NavigationDestination(
-                  icon: Icon(destination.icon),
-                  selectedIcon: Icon(destination.selectedIcon),
-                  label: destination.label,
-                ),
-              )
-              .toList(),
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: theme.colorScheme.outline, width: 1.5),
+            ),
+          ),
+          child: NavigationBar(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: onDestinationSelected,
+            destinations: destinations
+                .map(
+                  (destination) => NavigationDestination(
+                    icon: Icon(destination.icon),
+                    selectedIcon: Icon(destination.selectedIcon),
+                    label: destination.label,
+                    tooltip: destination.label,
+                  ),
+                )
+                .toList(),
+          ),
         ),
       );
     }
@@ -84,8 +92,9 @@ class AppScaffoldShell extends StatelessWidget {
               extended: isDesktop,
               selectedIndex: selectedIndex,
               onDestinationSelected: onDestinationSelected,
-              labelType:
-                  isDesktop ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+              labelType: isDesktop
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.all,
               leading: Padding(
                 padding: EdgeInsets.symmetric(
                   vertical: AppSpacing.lg,
@@ -96,6 +105,7 @@ class AppScaffoldShell extends StatelessWidget {
               destinations: destinations
                   .map(
                     (destination) => NavigationRailDestination(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       icon: Icon(destination.icon),
                       selectedIcon: Icon(destination.selectedIcon),
                       label: Text(destination.label),
@@ -103,16 +113,17 @@ class AppScaffoldShell extends StatelessWidget {
                   )
                   .toList(),
             ),
-            const VerticalDivider(width: 1),
+            const VerticalDivider(width: 1.5),
             Expanded(
               child: Column(
                 children: <Widget>[
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: theme.scaffoldBackgroundColor,
+                      color: theme.colorScheme.surface,
                       border: Border(
                         bottom: BorderSide(
                           color: theme.colorScheme.outline,
+                          width: 1.5,
                         ),
                       ),
                     ),
@@ -127,6 +138,8 @@ class AppScaffoldShell extends StatelessWidget {
                             child: Text(
                               title,
                               style: theme.textTheme.headlineSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (actions != null) ...actions!,
@@ -158,15 +171,15 @@ class _BrandMark extends StatelessWidget {
         color: theme.colorScheme.primary,
         borderRadius: AppRadius.mdBorder,
       ),
-      child: const SizedBox(
-        width: 38,
-        height: 38,
+      child: SizedBox(
+        width: 44,
+        height: 44,
         child: Center(
           child: Text(
             'M',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
+              color: theme.colorScheme.onPrimary,
+              fontSize: 22,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -179,7 +192,7 @@ class _BrandMark extends StatelessWidget {
     }
 
     return SizedBox(
-      width: 200,
+      width: 216,
       child: Row(
         children: <Widget>[
           badge,

@@ -13,7 +13,8 @@ import 'package:mentorio/shared/widgets/app_section_header.dart';
 import 'package:mentorio/shared/widgets/async_state_view.dart';
 import 'package:mentorio/shared/widgets/responsive_layout.dart';
 
-/// Mentorio overview dashboard adapting smoothly from Android phones to Web.
+/// Mentorio overview dashboard designed for clarity, comfort, and
+/// responsiveness across Android phones, tablets, and Web desktop.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     required this.controller,
@@ -44,7 +45,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isMobile = Responsive.isMobile(context);
+    final screenType = Responsive.of(context);
+    final metricColumns = switch (screenType) {
+      DeviceScreenType.desktop => 3,
+      DeviceScreenType.tablet => 2,
+      DeviceScreenType.mobile => 1,
+    };
 
     return ResponsiveContentContainer(
       child: ListenableBuilder(
@@ -71,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: AppSpacing.md),
                     _MetricsGrid(
                       data: data,
-                      columns: isMobile ? 1 : 3,
+                      columns: metricColumns,
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     const ProgressChartCard(),
@@ -91,34 +97,22 @@ class _HomeScreenState extends State<HomeScreen> {
                       AppCard(
                         child: Text(
                           'No upcoming sessions scheduled yet.',
-                          style: theme.textTheme.bodyMedium,
+                          style: theme.textTheme.bodyLarge,
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xl),
                     const AppSectionHeader(
                       title: 'Quick Actions',
+                      subtitle: 'Choose a task below to get started.',
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    QuickActionCard(
-                      title: 'Browse Mentors',
-                      subtitle: 'Explore mentors by skill, role, or company',
-                      icon: Icons.groups_rounded,
-                      onTap: widget.onExploreMentors,
+                    _QuickActionsGrid(
+                      isDesktop: screenType == DeviceScreenType.desktop,
+                      onExploreMentors: widget.onExploreMentors,
+                      onOpenSessions: widget.onOpenSessions,
+                      onOpenSettings: widget.onOpenSettings,
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                    QuickActionCard(
-                      title: 'Manage Sessions',
-                      subtitle: 'Review your schedule and session history',
-                      icon: Icons.calendar_month_rounded,
-                      onTap: widget.onOpenSessions,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    QuickActionCard(
-                      title: 'App Preferences',
-                      subtitle: 'Switch light/dark theme and platform options',
-                      icon: Icons.tune_rounded,
-                      onTap: widget.onOpenSettings,
-                    ),
+                    const SizedBox(height: AppSpacing.xl),
                   ],
                 ),
               );
@@ -141,10 +135,10 @@ class _WelcomeBanner extends StatelessWidget {
     final isMobile = Responsive.isMobile(context);
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: <Color>[
-            theme.colorScheme.primary,
+            AppColors.primary,
             AppColors.secondary,
           ],
           begin: Alignment.topLeft,
@@ -165,20 +159,27 @@ class _WelcomeBanner extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              '${AppConstants.appTagline}. Your Phase 1 foundation is ready for Android and Web.',
+              '${AppConstants.appTagline}. Simple navigation, large buttons, and clear typography for every screen.',
               style: theme.textTheme.bodyLarge?.copyWith(
-                color: Colors.white.withAlpha(230),
+                color: Colors.white.withAlpha(242),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primaryDark,
+            const SizedBox(height: AppSpacing.xl),
+            SizedBox(
+              width: isMobile ? double.infinity : null,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppColors.primaryDark,
+                  minimumSize: const Size(
+                    AppTouchTargets.minInteractive,
+                    AppTouchTargets.largeButtonHeight,
+                  ),
+                ),
+                onPressed: onExploreMentors,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 24),
+                label: const Text('Find a mentor'),
               ),
-              onPressed: onExploreMentors,
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              label: const Text('Find a mentor'),
             ),
           ],
         ),
@@ -198,24 +199,25 @@ class _MetricsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final cards = <Widget>[
       StatMetricCard(
         label: 'Available Mentors',
         value: data.activeMentorCount.toString(),
         icon: Icons.people_outline_rounded,
-        accentColor: AppColors.primary,
+        accentColor: isDark ? AppColors.primaryLight : AppColors.primary,
       ),
       StatMetricCard(
         label: 'Upcoming Sessions',
         value: data.upcomingSessionCount.toString(),
         icon: Icons.schedule_rounded,
-        accentColor: AppColors.secondary,
+        accentColor: isDark ? AppColors.secondaryLight : AppColors.secondary,
       ),
       StatMetricCard(
         label: 'Completed Sessions',
         value: data.completedSessionCount.toString(),
         icon: Icons.task_alt_rounded,
-        accentColor: AppColors.success,
+        accentColor: isDark ? AppColors.successDark : AppColors.success,
       ),
     ];
 
@@ -230,11 +232,76 @@ class _MetricsGrid extends StatelessWidget {
       );
     }
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = AppSpacing.md;
+        final cardWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: cards
+              .map((card) => SizedBox(width: cardWidth, child: card))
+              .toList(),
+        );
+      },
+    );
+  }
+}
+
+class _QuickActionsGrid extends StatelessWidget {
+  const _QuickActionsGrid({
+    required this.isDesktop,
+    required this.onExploreMentors,
+    required this.onOpenSessions,
+    required this.onOpenSettings,
+  });
+
+  final bool isDesktop;
+  final VoidCallback onExploreMentors;
+  final VoidCallback onOpenSessions;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = <Widget>[
+      QuickActionCard(
+        title: 'Browse Mentors',
+        subtitle: 'Find mentors by skill, role, or company',
+        icon: Icons.groups_rounded,
+        onTap: onExploreMentors,
+      ),
+      QuickActionCard(
+        title: 'Manage Sessions',
+        subtitle: 'Review your schedule and session notes',
+        icon: Icons.calendar_month_rounded,
+        onTap: onOpenSessions,
+      ),
+      QuickActionCard(
+        title: 'Display & Text Size',
+        subtitle: 'Switch theme colors and enlarge fonts',
+        icon: Icons.text_fields_rounded,
+        onTap: onOpenSettings,
+      ),
+    ];
+
+    if (!isDesktop) {
+      return Column(
+        children: <Widget>[
+          for (var i = 0; i < actions.length; i++) ...<Widget>[
+            actions[i],
+            if (i < actions.length - 1) const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+      );
+    }
+
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        for (var i = 0; i < cards.length; i++) ...<Widget>[
-          Expanded(child: cards[i]),
-          if (i < cards.length - 1) const SizedBox(width: AppSpacing.md),
+        for (var i = 0; i < actions.length; i++) ...<Widget>[
+          Expanded(child: actions[i]),
+          if (i < actions.length - 1) const SizedBox(width: AppSpacing.md),
         ],
       ],
     );

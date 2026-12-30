@@ -10,7 +10,8 @@ enum AppStatusTone {
   error,
 }
 
-/// Compact pill badge used to display status or category labels.
+/// High-contrast accessible status pill pairing clear text with an icon so
+/// meaning is never conveyed by color alone.
 class AppStatusBadge extends StatelessWidget {
   const AppStatusBadge({
     required this.label,
@@ -25,19 +26,35 @@ class AppStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final foreground = switch (tone) {
-      AppStatusTone.neutral => colorScheme.onSurfaceVariant,
-      AppStatusTone.info => AppColors.info,
-      AppStatusTone.success => AppColors.success,
-      AppStatusTone.warning => AppColors.warning,
-      AppStatusTone.error => AppColors.error,
+      AppStatusTone.neutral => theme.colorScheme.onSurfaceVariant,
+      AppStatusTone.info => isDark ? AppColors.infoDark : AppColors.info,
+      AppStatusTone.success =>
+        isDark ? AppColors.successDark : AppColors.success,
+      AppStatusTone.warning =>
+        isDark ? AppColors.warningDark : AppColors.warning,
+      AppStatusTone.error => isDark ? AppColors.errorDark : AppColors.error,
     };
+
+    final resolvedIcon = icon ??
+        switch (tone) {
+          AppStatusTone.neutral => null,
+          AppStatusTone.info => Icons.schedule_rounded,
+          AppStatusTone.success => Icons.check_circle_rounded,
+          AppStatusTone.warning => Icons.hourglass_top_rounded,
+          AppStatusTone.error => Icons.cancel_rounded,
+        };
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: foreground.withAlpha(26),
+        color: foreground.withAlpha(isDark ? 42 : 24),
         borderRadius: AppRadius.fullBorder,
+        border: Border.all(
+          color: foreground.withAlpha(isDark ? 120 : 80),
+          width: 1,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -47,16 +64,16 @@ class AppStatusBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            if (icon != null) ...<Widget>[
-              Icon(icon, size: 14, color: foreground),
+            if (resolvedIcon != null) ...<Widget>[
+              Icon(resolvedIcon, size: 16, color: foreground),
               const SizedBox(width: AppSpacing.xs),
             ],
             Text(
               label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
         ),

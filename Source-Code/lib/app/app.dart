@@ -82,6 +82,18 @@ class _MentorioAppState extends State<MentorioApp> {
             darkTheme: AppTheme.dark,
             themeMode: themeController.themeMode,
             routerConfig: _router,
+            builder: (context, child) {
+              final mediaQuery = MediaQuery.of(context);
+              final systemScale = mediaQuery.textScaler.scale(1.0);
+              final combinedScale = (systemScale * themeController.textScale.factor)
+                  .clamp(0.9, 1.8);
+              return MediaQuery(
+                data: mediaQuery.copyWith(
+                  textScaler: TextScaler.linear(combinedScale),
+                ),
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
             supportedLocales: const <Locale>[
               Locale('en', 'US'),
             ],
