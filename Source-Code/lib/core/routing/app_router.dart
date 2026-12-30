@@ -21,6 +21,8 @@ import 'package:mentorio/features/mentors/presentation/screens/mentors_screen.da
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:mentorio/features/onboarding/presentation/screens/splash_screen.dart';
+import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:mentorio/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:mentorio/features/profile/presentation/screens/profile_screen.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/sessions/presentation/screens/sessions_screen.dart';
@@ -229,9 +231,23 @@ abstract final class AppRouter {
                   path: AppRoutes.profile,
                   builder: (context, state) {
                     return ProfileScreen(
+                      profileController: context.read<ProfileController>(),
+                      onEditProfile: () => context.go(AppRoutes.editProfile),
                       onOpenSettings: () => context.go(AppRoutes.settings),
                     );
                   },
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: 'edit',
+                      builder: (context, state) {
+                        return EditProfileScreen(
+                          profileController: context.read<ProfileController>(),
+                          onSaved: () => context.go(AppRoutes.profile),
+                          onCancel: () => context.go(AppRoutes.profile),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),

@@ -15,6 +15,7 @@ abstract final class AppRoutes {
   static const String mentors = '/mentors';
   static const String sessions = '/sessions';
   static const String profile = '/profile';
+  static const String editProfile = '/profile/edit';
   static const String settings = '/settings';
 
   // Admin portal routes.

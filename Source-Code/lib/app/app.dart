@@ -16,6 +16,7 @@ import 'package:mentorio/core/theme/app_theme.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
+import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:provider/provider.dart';
@@ -77,6 +78,9 @@ class _MentorioAppState extends State<MentorioApp> {
         ),
         ChangeNotifierProvider<OnboardingController>.value(
           value: dependencies.onboardingController,
+        ),
+        ChangeNotifierProvider<ProfileController>.value(
+          value: dependencies.profileController,
         ),
         ChangeNotifierProvider<ThemeController>.value(
           value: dependencies.themeController,

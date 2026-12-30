@@ -7,7 +7,17 @@ class UserProfile {
     required this.email,
     required this.goals,
     this.phone = '',
+    this.photoUrl = '',
+    this.bio = '',
+    this.location = '',
+    this.websiteUrl = '',
+    this.careerInterests = const <String>[],
+    this.educationDegree = '',
+    this.educationInstitution = '',
+    this.employmentTitle = '',
+    this.employmentCompany = '',
     this.createdAt,
+    this.updatedAt,
   });
 
   final String id;
@@ -15,6 +25,16 @@ class UserProfile {
   final String role;
   final String email;
   final String phone;
+  final String photoUrl;
+  final String bio;
+  final String location;
+  final String websiteUrl;
   final List<String> goals;
+  final List<String> careerInterests;
+  final String educationDegree;
+  final String educationInstitution;
+  final String employmentTitle;
+  final String employmentCompany;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
 }

@@ -14,6 +14,7 @@ import 'package:mentorio/features/mentors/domain/repositories/mentor_repository.
 import 'package:mentorio/features/mentors/domain/usecases/get_mentors_usecase.dart';
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
+import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/sessions/data/datasources/session_local_datasource.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_firestore_repository.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_repository_impl.dart';
@@ -38,6 +39,7 @@ class AppDependencies {
     required this.roleController,
     required this.authController,
     required this.onboardingController,
+    required this.profileController,
     required this.themeController,
     required this.homeController,
     required this.mentorsController,
@@ -93,6 +95,11 @@ class AppDependencies {
       storage: resolvedStorage,
       initialRole: initialRole,
     );
+    final resolvedAuthController = AuthController(
+      logger: resolvedLogger,
+      firebaseService: resolvedFirebase,
+      roleController: resolvedRoleController,
+    );
 
     return AppDependencies(
       config: resolvedConfig,
@@ -105,14 +112,15 @@ class AppDependencies {
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
       roleController: resolvedRoleController,
-      authController: AuthController(
-        logger: resolvedLogger,
-        firebaseService: resolvedFirebase,
-        roleController: resolvedRoleController,
-      ),
+      authController: resolvedAuthController,
       onboardingController: OnboardingController(
         storage: resolvedStorage,
         initialCompleted: initialOnboardingCompleted,
+      ),
+      profileController: ProfileController(
+        logger: resolvedLogger,
+        firebaseService: resolvedFirebase,
+        authController: resolvedAuthController,
       ),
       themeController: ThemeController(storage: resolvedStorage),
       homeController: HomeController(
@@ -140,6 +148,7 @@ class AppDependencies {
   final UserRoleController roleController;
   final AuthController authController;
   final OnboardingController onboardingController;
+  final ProfileController profileController;
   final ThemeController themeController;
   final HomeController homeController;
   final MentorsController mentorsController;
@@ -149,6 +158,7 @@ class AppDependencies {
     roleController.dispose();
     authController.dispose();
     onboardingController.dispose();
+    profileController.dispose();
     themeController.dispose();
     homeController.dispose();
     mentorsController.dispose();
