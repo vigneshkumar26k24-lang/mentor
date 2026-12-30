@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_dependencies.dart';
+import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_constants.dart';
 import 'package:mentorio/core/routing/app_router.dart';
 import 'package:mentorio/core/services/firebase/firebase_auth_service.dart';
@@ -38,7 +39,9 @@ class _MentorioAppState extends State<MentorioApp> {
   @override
   void initState() {
     super.initState();
-    _router = AppRouter.createRouter();
+    _router = AppRouter.createRouter(
+      roleController: widget.dependencies.roleController,
+    );
   }
 
   @override
@@ -60,6 +63,9 @@ class _MentorioAppState extends State<MentorioApp> {
         Provider<FirestoreService>.value(value: firebase.firestore),
         Provider<FirebaseStorageService>.value(value: firebase.storage),
         Provider<FirebaseMessagingService>.value(value: firebase.messaging),
+        ChangeNotifierProvider<UserRoleController>.value(
+          value: dependencies.roleController,
+        ),
         ChangeNotifierProvider<ThemeController>.value(
           value: dependencies.themeController,
         ),

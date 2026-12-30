@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_constants.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 import 'package:mentorio/shared/widgets/app_section_header.dart';
 import 'package:mentorio/shared/widgets/responsive_layout.dart';
+import 'package:provider/provider.dart';
 
 /// Accessible settings screen with theme mode, text-size presets, and app info.
 class SettingsScreen extends StatelessWidget {
@@ -153,6 +155,60 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Consumer<UserRoleController>(
+                  builder: (context, roleController, _) {
+                    return AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.admin_panel_settings_outlined,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                'Workspace Mode',
+                                style: textTheme.titleLarge,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            'Switch between Normal User and Admin Portal navigation.',
+                            style: textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          SizedBox(
+                            width: double.infinity,
+                            child: SegmentedButton<UserRole>(
+                              segments: const <ButtonSegment<UserRole>>[
+                                ButtonSegment<UserRole>(
+                                  value: UserRole.user,
+                                  icon: Icon(Icons.person_outline_rounded),
+                                  label: Text('User'),
+                                ),
+                                ButtonSegment<UserRole>(
+                                  value: UserRole.admin,
+                                  icon: Icon(
+                                    Icons.admin_panel_settings_rounded,
+                                  ),
+                                  label: Text('Admin'),
+                                ),
+                              ],
+                              selected: <UserRole>{roleController.role},
+                              onSelectionChanged: (selection) {
+                                roleController.setRole(selection.first);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppCard(

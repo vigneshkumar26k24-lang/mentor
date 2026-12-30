@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_config.dart';
 import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/services/logger_service.dart';
@@ -32,6 +33,7 @@ class AppDependencies {
     required this.sessionRepository,
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
+    required this.roleController,
     required this.themeController,
     required this.homeController,
     required this.mentorsController,
@@ -46,6 +48,7 @@ class AppDependencies {
     NotificationService? notificationService,
     MentorLocalDataSource? mentorDataSource,
     SessionLocalDataSource? sessionDataSource,
+    UserRole initialRole = UserRole.user,
     bool useFirestore = false,
   }) {
     final resolvedConfig = config ?? AppConfig.development();
@@ -92,6 +95,10 @@ class AppDependencies {
       sessionRepository: sessionRepository,
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
+      roleController: UserRoleController(
+        storage: resolvedStorage,
+        initialRole: initialRole,
+      ),
       themeController: ThemeController(storage: resolvedStorage),
       homeController: HomeController(
         getMentorsUseCase: getMentorsUseCase,
@@ -115,12 +122,14 @@ class AppDependencies {
   final SessionRepository sessionRepository;
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
+  final UserRoleController roleController;
   final ThemeController themeController;
   final HomeController homeController;
   final MentorsController mentorsController;
   final SessionsController sessionsController;
 
   void dispose() {
+    roleController.dispose();
     themeController.dispose();
     homeController.dispose();
     mentorsController.dispose();
