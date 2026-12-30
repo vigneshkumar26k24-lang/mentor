@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_shell_page.dart';
+import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/routing/app_routes.dart';
-import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_dashboard_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_mentors_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_sessions_screen.dart';
 import 'package:mentorio/features/admin/presentation/screens/admin_users_screen.dart';
+import 'package:mentorio/features/auth/presentation/screens/admin_login_screen.dart';
+import 'package:mentorio/features/auth/presentation/screens/auth_entry_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/login_screen.dart';
 import 'package:mentorio/features/auth/presentation/screens/register_screen.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
@@ -28,7 +30,9 @@ import 'package:provider/provider.dart';
 /// Role-aware declarative router powered by `go_router`.
 ///
 /// Entry flow:
-/// - `/splash` -> `/onboarding` (first visit) -> `/register` (Get Started) or `/login`
+/// - `/splash` -> `/onboarding` (first visit) -> `/sign-in` (choose role)
+/// - `/login` (Normal User) and `/admin-login` (Administrator) are separate
+///   Firebase Auth experiences; `/register` creates normal user accounts only.
 ///
 /// Separate role shells:
 /// - **Normal User**: `/`, `/mentors`, `/sessions`, `/profile`, `/settings`
@@ -37,11 +41,15 @@ import 'package:provider/provider.dart';
 abstract final class AppRouter {
   static GoRouter createRouter({
     required UserRoleController roleController,
+    required AuthController authController,
     String? initialLocation,
   }) {
     return GoRouter(
       initialLocation: initialLocation ?? AppRoutes.splash,
-      refreshListenable: roleController,
+      refreshListenable: Listenable.merge(<Listenable>[
+        roleController,
+        authController,
+      ]),
       redirect: (context, state) {
         final location = state.matchedLocation;
 
@@ -50,12 +58,16 @@ abstract final class AppRouter {
           return null;
         }
 
+        if (!authController.isAuthenticated) {
+          return AppRoutes.authEntry;
+        }
+
         final isAdminLocation = AppRoutes.isAdminRoute(location);
         if (roleController.isAdmin && !isAdminLocation) {
           return AppRoutes.adminDashboard;
         }
         if (!roleController.isAdmin && isAdminLocation) {
-          return AppRoutes.home;
+          return AppRoutes.adminLogin;
         }
         return null;
       },
@@ -67,7 +79,7 @@ abstract final class AppRouter {
             return SplashScreen(
               onboardingController: context.read<OnboardingController>(),
               onContinueToOnboarding: () => context.go(AppRoutes.onboarding),
-              onContinueToLogin: () => context.go(AppRoutes.login),
+              onContinueToLogin: () => context.go(AppRoutes.authEntry),
             );
           },
         ),
@@ -77,7 +89,17 @@ abstract final class AppRouter {
             return OnboardingScreen(
               onboardingController: context.read<OnboardingController>(),
               onGetStarted: () => context.go(AppRoutes.register),
-              onLogin: () => context.go(AppRoutes.login),
+              onLogin: () => context.go(AppRoutes.authEntry),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.authEntry,
+          builder: (context, state) {
+            return AuthEntryScreen(
+              onUserLogin: () => context.go(AppRoutes.login),
+              onAdminLogin: () => context.go(AppRoutes.adminLogin),
+              onRegister: () => context.go(AppRoutes.register),
             );
           },
         ),
@@ -85,13 +107,22 @@ abstract final class AppRouter {
           path: AppRoutes.login,
           builder: (context, state) {
             return LoginScreen(
-              firebaseService: context.read<FirebaseService>(),
-              roleController: context.read<UserRoleController>(),
-              onAuthenticated: (role) => context.go(
-                role.isAdmin ? AppRoutes.adminDashboard : AppRoutes.home,
-              ),
+              authController: context.read<AuthController>(),
+              onAuthenticated: (_) => context.go(AppRoutes.home),
               onNavigateToRegister: () => context.go(AppRoutes.register),
+              onNavigateToAdminLogin: () => context.go(AppRoutes.adminLogin),
               onViewOnboarding: () => context.go(AppRoutes.onboarding),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.adminLogin,
+          builder: (context, state) {
+            return AdminLoginScreen(
+              authController: context.read<AuthController>(),
+              onAuthenticated: (_) => context.go(AppRoutes.adminDashboard),
+              onNavigateToUserLogin: () => context.go(AppRoutes.login),
+              onNavigateToAuthEntry: () => context.go(AppRoutes.authEntry),
             );
           },
         ),
@@ -99,11 +130,8 @@ abstract final class AppRouter {
           path: AppRoutes.register,
           builder: (context, state) {
             return RegisterScreen(
-              firebaseService: context.read<FirebaseService>(),
-              roleController: context.read<UserRoleController>(),
-              onAccountCreated: (role) => context.go(
-                role.isAdmin ? AppRoutes.adminDashboard : AppRoutes.home,
-              ),
+              authController: context.read<AuthController>(),
+              onAccountCreated: (_) => context.go(AppRoutes.home),
               onNavigateToLogin: () => context.go(AppRoutes.login),
             );
           },

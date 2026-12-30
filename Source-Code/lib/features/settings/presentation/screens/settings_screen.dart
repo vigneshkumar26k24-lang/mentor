@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_constants.dart';
+import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
+import 'package:mentorio/shared/widgets/app_button.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 import 'package:mentorio/shared/widgets/app_section_header.dart';
+import 'package:mentorio/shared/widgets/app_status_badge.dart';
 import 'package:mentorio/shared/widgets/responsive_layout.dart';
 import 'package:provider/provider.dart';
 
@@ -159,6 +164,8 @@ class SettingsScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.lg),
                 Consumer<UserRoleController>(
                   builder: (context, roleController, _) {
+                    final authController = context.read<AuthController>();
+                    final signedInEmail = authController.currentUser?.email;
                     return AppCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,44 +173,48 @@ class SettingsScreen extends StatelessWidget {
                           Row(
                             children: <Widget>[
                               Icon(
-                                Icons.admin_panel_settings_outlined,
+                                roleController.isAdmin
+                                    ? Icons.admin_panel_settings_outlined
+                                    : Icons.person_outline_rounded,
                                 color: theme.colorScheme.primary,
                               ),
                               const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                'Workspace Mode',
-                                style: textTheme.titleLarge,
+                              Expanded(
+                                child: Text(
+                                  'Account',
+                                  style: textTheme.titleLarge,
+                                ),
+                              ),
+                              AppStatusBadge(
+                                label: roleController.isAdmin ? 'Admin' : 'User',
+                                tone: roleController.isAdmin
+                                    ? AppStatusTone.info
+                                    : AppStatusTone.success,
+                                icon: roleController.isAdmin
+                                    ? Icons.verified_user_outlined
+                                    : Icons.person_rounded,
                               ),
                             ],
                           ),
                           const SizedBox(height: AppSpacing.xs),
                           Text(
-                            'Switch between Normal User and Admin Portal navigation.',
+                            signedInEmail != null
+                                ? 'Signed in as $signedInEmail (${roleController.role.label}).'
+                                : 'Active workspace: ${roleController.role.label}. Sign out to switch accounts.',
                             style: textTheme.bodyMedium,
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          SizedBox(
-                            width: double.infinity,
-                            child: SegmentedButton<UserRole>(
-                              segments: const <ButtonSegment<UserRole>>[
-                                ButtonSegment<UserRole>(
-                                  value: UserRole.user,
-                                  icon: Icon(Icons.person_outline_rounded),
-                                  label: Text('User'),
-                                ),
-                                ButtonSegment<UserRole>(
-                                  value: UserRole.admin,
-                                  icon: Icon(
-                                    Icons.admin_panel_settings_rounded,
-                                  ),
-                                  label: Text('Admin'),
-                                ),
-                              ],
-                              selected: <UserRole>{roleController.role},
-                              onSelectionChanged: (selection) {
-                                roleController.setRole(selection.first);
-                              },
-                            ),
+                          AppButton(
+                            label: 'Sign Out & Switch Account',
+                            icon: Icons.logout_rounded,
+                            variant: AppButtonVariant.outlined,
+                            isExpanded: true,
+                            onPressed: () async {
+                              await authController.signOut();
+                              if (context.mounted) {
+                                context.go(AppRoutes.authEntry);
+                              }
+                            },
                           ),
                         ],
                       ),

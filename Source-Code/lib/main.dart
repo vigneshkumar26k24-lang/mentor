@@ -53,6 +53,7 @@ Future<void> main() async {
   // Restore persisted user preferences, onboarding status, and role before first frame.
   await dependencies.onboardingController.loadStatus();
   await dependencies.roleController.loadRole();
+  await dependencies.authController.initialize();
   await dependencies.themeController.loadThemeMode();
 
   runZonedGuarded(

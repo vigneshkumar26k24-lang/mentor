@@ -21,6 +21,13 @@ void main() {
       expect(Validators.minLength(' ab ', 3), isNotNull);
       expect(Validators.minLength('abc', 3), isNull);
     });
+
+    test('password requires non-empty values of at least 6 characters', () {
+      expect(Validators.password(null), 'Password is required.');
+      expect(Validators.password(''), 'Password is required.');
+      expect(Validators.password('12345'), 'Password must be at least 6 characters.');
+      expect(Validators.password('abcdef'), isNull);
+    });
   });
 
   group('DateFormatter', () {

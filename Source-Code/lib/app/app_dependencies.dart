@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_config.dart';
 import 'package:mentorio/core/services/firebase_service.dart';
@@ -35,6 +36,7 @@ class AppDependencies {
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
     required this.roleController,
+    required this.authController,
     required this.onboardingController,
     required this.themeController,
     required this.homeController,
@@ -87,6 +89,10 @@ class AppDependencies {
 
     final getMentorsUseCase = GetMentorsUseCase(mentorRepository);
     final getSessionsUseCase = GetSessionsUseCase(sessionRepository);
+    final resolvedRoleController = UserRoleController(
+      storage: resolvedStorage,
+      initialRole: initialRole,
+    );
 
     return AppDependencies(
       config: resolvedConfig,
@@ -98,9 +104,11 @@ class AppDependencies {
       sessionRepository: sessionRepository,
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
-      roleController: UserRoleController(
-        storage: resolvedStorage,
-        initialRole: initialRole,
+      roleController: resolvedRoleController,
+      authController: AuthController(
+        logger: resolvedLogger,
+        firebaseService: resolvedFirebase,
+        roleController: resolvedRoleController,
       ),
       onboardingController: OnboardingController(
         storage: resolvedStorage,
@@ -130,6 +138,7 @@ class AppDependencies {
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
   final UserRoleController roleController;
+  final AuthController authController;
   final OnboardingController onboardingController;
   final ThemeController themeController;
   final HomeController homeController;
@@ -138,6 +147,7 @@ class AppDependencies {
 
   void dispose() {
     roleController.dispose();
+    authController.dispose();
     onboardingController.dispose();
     themeController.dispose();
     homeController.dispose();

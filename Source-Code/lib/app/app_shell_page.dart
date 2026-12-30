@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/theme/app_colors.dart';
@@ -60,15 +63,10 @@ class AppShellPage extends StatelessWidget {
       destinations: _destinations,
       roleLabel: UserRole.user.label,
       accentColor: isDark ? AppColors.primaryLight : AppColors.primary,
-      switchLabel: 'Admin Portal',
-      switchIcon: Icons.admin_panel_settings_outlined,
-      switchTooltip: 'Switch to Admin Portal',
-      onSwitchRole: () async {
-        await context.read<UserRoleController>().setRole(UserRole.admin);
-        if (context.mounted) {
-          context.go(AppRoutes.adminDashboard);
-        }
-      },
+      actionLabel: 'Sign Out',
+      actionIcon: Icons.logout_rounded,
+      actionTooltip: 'Sign out',
+      onAction: () => unawaited(_signOut(context)),
     );
   }
 }
@@ -123,16 +121,18 @@ class AdminShellPage extends StatelessWidget {
       destinations: _destinations,
       roleLabel: UserRole.admin.label,
       accentColor: isDark ? AppColors.secondaryLight : AppColors.secondary,
-      switchLabel: 'User View',
-      switchIcon: Icons.person_outline_rounded,
-      switchTooltip: 'Switch to User Workspace',
-      onSwitchRole: () async {
-        await context.read<UserRoleController>().setRole(UserRole.user);
-        if (context.mounted) {
-          context.go(AppRoutes.home);
-        }
-      },
+      actionLabel: 'Sign Out',
+      actionIcon: Icons.logout_rounded,
+      actionTooltip: 'Sign out',
+      onAction: () => unawaited(_signOut(context)),
     );
+  }
+}
+
+Future<void> _signOut(BuildContext context) async {
+  await context.read<AuthController>().signOut();
+  if (context.mounted) {
+    context.go(AppRoutes.authEntry);
   }
 }
 
@@ -142,20 +142,20 @@ class _RoleShellHost extends StatelessWidget {
     required this.destinations,
     required this.roleLabel,
     required this.accentColor,
-    required this.switchLabel,
-    required this.switchIcon,
-    required this.switchTooltip,
-    required this.onSwitchRole,
+    required this.actionLabel,
+    required this.actionIcon,
+    required this.actionTooltip,
+    required this.onAction,
   });
 
   final StatefulNavigationShell navigationShell;
   final List<AppNavDestination> destinations;
   final String roleLabel;
   final Color accentColor;
-  final String switchLabel;
-  final IconData switchIcon;
-  final String switchTooltip;
-  final VoidCallback onSwitchRole;
+  final String actionLabel;
+  final IconData actionIcon;
+  final String actionTooltip;
+  final VoidCallback onAction;
 
   void _onSelectTab(int index) {
     navigationShell.goBranch(
@@ -172,16 +172,16 @@ class _RoleShellHost extends StatelessWidget {
 
     final footer = isDesktop
         ? AppButton(
-            label: switchLabel,
-            icon: switchIcon,
+            label: actionLabel,
+            icon: actionIcon,
             variant: AppButtonVariant.outlined,
             isExpanded: true,
-            onPressed: onSwitchRole,
+            onPressed: onAction,
           )
         : IconButton(
-            tooltip: switchTooltip,
-            icon: Icon(switchIcon),
-            onPressed: onSwitchRole,
+            tooltip: actionTooltip,
+            icon: Icon(actionIcon),
+            onPressed: onAction,
           );
 
     return AppScaffoldShell(
@@ -193,9 +193,9 @@ class _RoleShellHost extends StatelessWidget {
       sidebarFooter: footer,
       actions: <Widget>[
         IconButton(
-          tooltip: switchTooltip,
-          icon: Icon(switchIcon),
-          onPressed: onSwitchRole,
+          tooltip: actionTooltip,
+          icon: Icon(actionIcon),
+          onPressed: onAction,
         ),
         IconButton(
           tooltip: 'Toggle theme',

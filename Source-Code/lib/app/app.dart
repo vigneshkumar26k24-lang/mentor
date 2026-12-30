@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_dependencies.dart';
+import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_constants.dart';
 import 'package:mentorio/core/routing/app_router.dart';
@@ -44,6 +45,7 @@ class _MentorioAppState extends State<MentorioApp> {
     super.initState();
     _router = AppRouter.createRouter(
       roleController: widget.dependencies.roleController,
+      authController: widget.dependencies.authController,
       initialLocation: widget.initialLocation,
     );
   }
@@ -69,6 +71,9 @@ class _MentorioAppState extends State<MentorioApp> {
         Provider<FirebaseMessagingService>.value(value: firebase.messaging),
         ChangeNotifierProvider<UserRoleController>.value(
           value: dependencies.roleController,
+        ),
+        ChangeNotifierProvider<AuthController>.value(
+          value: dependencies.authController,
         ),
         ChangeNotifierProvider<OnboardingController>.value(
           value: dependencies.onboardingController,

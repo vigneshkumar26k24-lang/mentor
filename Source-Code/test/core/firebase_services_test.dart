@@ -52,6 +52,22 @@ void main() {
         FirebaseAuthService.mapAuthErrorCode('weak-password'),
         contains('stronger password'),
       );
+      expect(
+        FirebaseAuthService.mapAuthErrorCode('operation-not-allowed'),
+        contains('not enabled'),
+      );
+      expect(
+        FirebaseAuthService.mapAuthErrorCode('too-many-requests'),
+        contains('Too many'),
+      );
+      expect(
+        FirebaseAuthService.mapAuthErrorCode('network-request-failed'),
+        contains('Network error'),
+      );
+      expect(
+        FirebaseAuthService.mapAuthErrorCode('admin-access-denied'),
+        contains('administrator access'),
+      );
     });
   });
 }

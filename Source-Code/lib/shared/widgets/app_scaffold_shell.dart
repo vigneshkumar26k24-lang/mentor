@@ -23,7 +23,7 @@ class AppNavDestination {
 /// - Mobile (`< 600px`): tall 76dp bottom [NavigationBar]
 /// - Tablet (`600–1023px`): compact [NavigationRail]
 /// - Desktop / Web (`>= 1024px`): dedicated 264px sidebar with role header
-///   and optional footer action (e.g. role switch).
+///   and optional footer action (e.g. sign out).
 class AppScaffoldShell extends StatelessWidget {
   const AppScaffoldShell({
     required this.destinations,

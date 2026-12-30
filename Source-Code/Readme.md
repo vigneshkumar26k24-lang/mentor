@@ -41,6 +41,7 @@ Source-Code/
 
 - **Material 3 Design System**: Complete light & dark themes with Indigo/Teal brand tokens, typography scale, spacing/radius tokens, and a `ThemeMode` toggle backed by a replaceable storage abstraction.
 - **Responsive Android & Web Shell**: Adaptive `NavigationBar` on mobile (`< 600px`), compact `NavigationRail` on tablet (`600–1023px`), and extended `NavigationRail` with brand mark on desktop/Web (`>= 1024px`).
+- **Separate User & Admin Login Experiences**: `/sign-in` presents distinct User (`/login`) and Administrator (`/admin-login`) flows backed by Firebase Authentication email/password. Both include email/password validation, show/hide password toggles, and inline error messages. Admin sign-in verifies server-side claims or the Firestore user role before granting the Admin Portal; `/register` creates normal user accounts only.
 - **Clean Architecture Boundaries**: Repositories return typed `Result<T>` (`Success` / `ErrorResult`) wrapping domain `Failure` objects. Swap in-memory data sources and storage for REST/GraphQL and `shared_preferences` without changing UI widgets.
 - **Reusable Widgets**: `AppButton`, `AppCard`, `AppAvatar`, `AppSearchBar`, `AppSectionHeader`, `AppStatusBadge`, `AsyncStateView`, `EmptyStateView`, `ResponsiveContentContainer`, `ResponsiveLayout`, and `AppScaffoldShell`.
 - **Strict Analyzer & Lints**: Configured in `analysis_options.yaml` with `strict-casts`, `strict-inference`, and `strict-raw-types`.
@@ -73,6 +74,11 @@ Mentorio includes full wiring for **Firebase Authentication**, **Cloud Firestore
    *(Alternatively, supply `--dart-define=FIREBASE_API_KEY=...` values listed in `lib/firebase_options.dart`.)*
 2. **Enable products in Firebase Console**:
    - **Authentication**: enable Email/Password provider.
+   - **Admin access**: grant administrator privileges with a Firebase Auth custom
+     claim (`admin: true` or `role: 'admin'`) via the Admin SDK, or set
+     `role: 'admin'` on the trusted `users/{uid}` Firestore document. Admin
+     accounts cannot self-register; `firestore.rules` prevents users from
+     elevating their own role.
    - **Cloud Firestore**: create a database and deploy `firestore.rules`.
    - **Storage**: create a default bucket and deploy `storage.rules`.
    - **Cloud Messaging (Web)**: generate a Web Push certificate (VAPID key), pass it as `--dart-define=FIREBASE_WEB_VAPID_KEY=...`, and update the config object in `web/firebase-messaging-sw.js`.

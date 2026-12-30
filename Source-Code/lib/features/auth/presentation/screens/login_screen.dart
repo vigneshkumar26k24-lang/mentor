@@ -1,28 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:mentorio/core/auth/auth_controller.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
 import 'package:mentorio/core/config/app_constants.dart';
-import 'package:mentorio/core/services/firebase_service.dart';
+import 'package:mentorio/core/errors/result.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
-import 'package:mentorio/core/utils/validators.dart';
+import 'package:mentorio/features/auth/presentation/widgets/auth_form_fields.dart';
 import 'package:mentorio/shared/widgets/app_button.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 
-/// Clean, senior-friendly login screen supporting both Firebase Auth (when
-/// configured) and immediate local workspace access during development.
+/// Normal-user login experience backed by Firebase Auth email/password.
+///
+/// Role selection is intentionally absent here: administrator access has its
+/// own dedicated [AdminLoginScreen] and is verified server-side.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
-    required this.firebaseService,
-    required this.roleController,
+    required this.authController,
     required this.onAuthenticated,
     required this.onNavigateToRegister,
+    required this.onNavigateToAdminLogin,
     required this.onViewOnboarding,
     super.key,
   });
 
-  final FirebaseService firebaseService;
-  final UserRoleController roleController;
+  final AuthController authController;
   final ValueChanged<UserRole> onAuthenticated;
   final VoidCallback onNavigateToRegister;
+  final VoidCallback onNavigateToAdminLogin;
   final VoidCallback onViewOnboarding;
 
   @override
@@ -34,15 +37,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  bool _obscurePassword = true;
   bool _isSubmitting = false;
-  UserRole _selectedRole = UserRole.user;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedRole = widget.roleController.role;
-  }
+  bool _hasSubmitted = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -51,46 +48,44 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  void _clearError(String _) {
+    if (_errorMessage != null) {
+      setState(() => _errorMessage = null);
+    }
+  }
+
   Future<void> _submit() async {
+    if (_isSubmitting) {
+      return;
+    }
+    setState(() {
+      _hasSubmitted = true;
+      _errorMessage = null;
+    });
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
     setState(() => _isSubmitting = true);
-
-    if (widget.firebaseService.isInitialized) {
-      final result =
-          await widget.firebaseService.auth.signInWithEmailAndPassword(
-        email: _emailController.text,
-        password: _passwordController.text,
-      );
-
-      if (!mounted) {
-        return;
-      }
-
-      final failureMessage = result.fold<String?>(
-        onSuccess: (_) => null,
-        onFailure: (failure) => failure.message,
-      );
-
-      if (failureMessage != null) {
-        setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(failureMessage)),
-        );
-        return;
-      }
-    }
-
-    await widget.roleController.setRole(_selectedRole);
-
+    final result = await widget.authController.signIn(
+      email: _emailController.text,
+      password: _passwordController.text,
+      expectedRole: UserRole.user,
+    );
     if (!mounted) {
       return;
     }
 
-    setState(() => _isSubmitting = false);
-    widget.onAuthenticated(_selectedRole);
+    switch (result) {
+      case ErrorResult<UserRole>(:final failure):
+        setState(() {
+          _isSubmitting = false;
+          _errorMessage = failure.message;
+        });
+      case Success<UserRole>(:final data):
+        setState(() => _isSubmitting = false);
+        widget.onAuthenticated(data);
+    }
   }
 
   @override
@@ -108,6 +103,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: const EdgeInsets.all(AppSpacing.xl),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: _hasSubmitted
+                      ? AutovalidateMode.always
+                      : AutovalidateMode.disabled,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
@@ -141,80 +139,49 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Enter your email and password to continue.',
+                        'Sign in with your email and password to access '
+                        'your mentorship workspace.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: AppSpacing.xl),
-                      TextFormField(
+                      AuthEmailField(
                         controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        style: theme.textTheme.bodyLarge,
-                        decoration: const InputDecoration(
-                          labelText: 'Email Address',
-                          hintText: 'you@example.com',
-                          prefixIcon: Icon(Icons.email_outlined),
-                        ),
-                        validator: Validators.email,
+                        onChanged: _clearError,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      TextFormField(
+                      AuthPasswordField(
                         controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.done,
-                        style: theme.textTheme.bodyLarge,
+                        onChanged: _clearError,
                         onFieldSubmitted: (_) => _submit(),
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          hintText: 'Enter your password',
-                          prefixIcon: const Icon(Icons.lock_outline_rounded),
-                          suffixIcon: IconButton(
-                            tooltip: _obscurePassword
-                                ? 'Show password'
-                                : 'Hide password',
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                          ),
-                        ),
-                        validator: (value) => Validators.minLength(
-                          value,
-                          6,
-                          fieldName: 'Password',
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _isSubmitting
+                              ? null
+                              : () => showForgotPasswordDialog(
+                                    context: context,
+                                    authController: widget.authController,
+                                    initialEmail: _emailController.text.trim(),
+                                  ),
+                          child: const Text('Forgot password?'),
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        'Continue as',
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      SegmentedButton<UserRole>(
-                        segments: const <ButtonSegment<UserRole>>[
-                          ButtonSegment<UserRole>(
-                            value: UserRole.user,
-                            icon: Icon(Icons.person_outline_rounded),
-                            label: Text('User'),
+                      if (_errorMessage != null) ...<Widget>[
+                        const SizedBox(height: AppSpacing.md),
+                        AuthErrorBanner(message: _errorMessage!),
+                      ],
+                      if (!widget.authController.isFirebaseConfigured) ...<Widget>[
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          'Demo mode: Firebase is not configured; local '
+                          'workspace access is enabled.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
-                          ButtonSegment<UserRole>(
-                            value: UserRole.admin,
-                            icon: Icon(Icons.admin_panel_settings_outlined),
-                            label: Text('Admin'),
-                          ),
-                        ],
-                        selected: <UserRole>{_selectedRole},
-                        onSelectionChanged: (selection) {
-                          setState(() => _selectedRole = selection.first);
-                        },
-                      ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.xl),
                       AppButton(
                         label: 'Log In',
@@ -231,11 +198,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         variant: AppButtonVariant.outlined,
                         isLarge: true,
                         isExpanded: true,
-                        onPressed: _isSubmitting
-                            ? null
-                            : widget.onNavigateToRegister,
+                        onPressed:
+                            _isSubmitting ? null : widget.onNavigateToRegister,
                       ),
                       const SizedBox(height: AppSpacing.sm),
+                      TextButton.icon(
+                        onPressed: _isSubmitting
+                            ? null
+                            : widget.onNavigateToAdminLogin,
+                        icon: const Icon(
+                          Icons.admin_panel_settings_outlined,
+                          size: 20,
+                        ),
+                        label: const Text('Administrator? Admin Portal Login'),
+                      ),
                       TextButton.icon(
                         onPressed: widget.onViewOnboarding,
                         icon: const Icon(Icons.info_outline_rounded, size: 20),

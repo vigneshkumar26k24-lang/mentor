@@ -32,4 +32,20 @@ abstract final class Validators {
     }
     return null;
   }
+
+  /// Validates a Firebase Auth email/password password (minimum 6 characters).
+  static String? password(
+    String? value, {
+    int minCharacters = 6,
+    String fieldName = 'Password',
+  }) {
+    final requiredError = required(value, fieldName: fieldName);
+    if (requiredError != null) {
+      return requiredError;
+    }
+    if (value!.trim().length < minCharacters) {
+      return '$fieldName must be at least $minCharacters characters.';
+    }
+    return null;
+  }
 }

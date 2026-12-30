@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mentorio/app/app.dart';
 import 'package:mentorio/app/app_dependencies.dart';
 import 'package:mentorio/core/auth/user_role_controller.dart';
+import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/services/logger_service.dart';
 import 'package:mentorio/core/services/notification_service.dart';
 import 'package:mentorio/core/services/storage_service.dart';
@@ -12,12 +13,14 @@ import 'package:mentorio/features/sessions/data/datasources/session_local_dataso
 void main() {
   AppDependencies createTestDependencies({
     UserRole initialRole = UserRole.user,
+    bool initialOnboardingCompleted = false,
   }) {
     return AppDependencies.create(
       logger: const AppLogger(enabled: false),
       storage: InMemoryStorageService(),
       notificationService: const NoOpNotificationService(),
       initialRole: initialRole,
+      initialOnboardingCompleted: initialOnboardingCompleted,
       mentorDataSource: const InMemoryMentorLocalDataSource(
         simulatedDelay: Duration.zero,
       ),
@@ -27,12 +30,35 @@ void main() {
     );
   }
 
-  testWidgets('renders normal user navigation and switches tabs',
+  testWidgets('renders splash and routes to onboarding on first visit',
       (tester) async {
     final dependencies = createTestDependencies();
     addTearDown(dependencies.dispose);
 
     await tester.pumpWidget(MentorioApp(dependencies: dependencies));
+    await tester.pump();
+    expect(find.text('Mentorio'), findsOneWidget);
+
+    await tester.tap(find.text('Tap to continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Connect With Trusted Mentors'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+  });
+
+  testWidgets('renders normal user navigation and switches tabs',
+      (tester) async {
+    final dependencies = createTestDependencies(
+      initialOnboardingCompleted: true,
+    );
+    addTearDown(dependencies.dispose);
+
+    await tester.pumpWidget(
+      MentorioApp(
+        dependencies: dependencies,
+        initialLocation: AppRoutes.home,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome to Mentorio'), findsOneWidget);
@@ -50,39 +76,63 @@ void main() {
     expect(find.text('Clean Architecture Review'), findsOneWidget);
   });
 
-  testWidgets('switches to separate Admin Portal navigation on Web sidebar',
+  testWidgets('provides a separate Admin Portal login screen',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final dependencies = createTestDependencies();
+    final dependencies = createTestDependencies(
+      initialOnboardingCompleted: true,
+    );
     addTearDown(dependencies.dispose);
 
-    await tester.pumpWidget(MentorioApp(dependencies: dependencies));
+    await tester.pumpWidget(
+      MentorioApp(
+        dependencies: dependencies,
+        initialLocation: AppRoutes.adminLogin,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Verify User Workspace sidebar is active first.
-    expect(find.text('User Workspace'), findsOneWidget);
+    expect(find.text('Administrator Sign In'), findsOneWidget);
+    expect(find.text('Not an administrator? User Login'), findsOneWidget);
+  });
 
-    // Switch to Admin Portal via sidebar footer button.
-    await tester.tap(find.text('Admin Portal'));
+  testWidgets('signs out from the user shell to the sign-in options',
+      (tester) async {
+    final dependencies = createTestDependencies(
+      initialOnboardingCompleted: true,
+    );
+    addTearDown(dependencies.dispose);
+
+    await tester.pumpWidget(
+      MentorioApp(
+        dependencies: dependencies,
+        initialLocation: AppRoutes.home,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(dependencies.roleController.isAdmin, isTrue);
-    expect(find.text('Platform Metrics'), findsOneWidget);
-
-    await tester.tap(find.text('Users').first);
+    await tester.tap(find.byTooltip('Sign out').first);
     await tester.pumpAndSettle();
-    expect(find.text('Users Directory'), findsOneWidget);
+
+    expect(find.text('Choose how you would like to sign in.'), findsOneWidget);
   });
 
   testWidgets('toggles theme mode via app bar action', (tester) async {
-    final dependencies = createTestDependencies();
+    final dependencies = createTestDependencies(
+      initialOnboardingCompleted: true,
+    );
     addTearDown(dependencies.dispose);
 
-    await tester.pumpWidget(MentorioApp(dependencies: dependencies));
+    await tester.pumpWidget(
+      MentorioApp(
+        dependencies: dependencies,
+        initialLocation: AppRoutes.home,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(dependencies.themeController.themeMode, ThemeMode.system);
