@@ -68,6 +68,20 @@ service cloud.firestore {
         && request.resource.data.durationMinutes > 0;
     }
 
+    // Meeting agendas are private to the owning mentee, assigned mentor, or admin.
+    match /agendas/{agendaId} {
+      allow read, update, delete: if request.auth != null
+        && (
+          isAdmin()
+          || request.auth.uid == resource.data.ownerId
+          || request.auth.uid == resource.data.mentorId
+        );
+      allow create: if request.auth != null
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.sessionId is string
+        && request.resource.data.title is string;
+    }
+
     // Non-sensitive time-slot reservation locks used to atomically prevent
     // conflicting / double-booked mentor meetings across all users.
     // Updates are denied so an existing lock can never be overwritten.

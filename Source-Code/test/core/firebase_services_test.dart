@@ -36,6 +36,7 @@ void main() {
       expect(FirestoreCollections.users, 'users');
       expect(FirestoreCollections.mentors, 'mentors');
       expect(FirestoreCollections.sessions, 'sessions');
+      expect(FirestoreCollections.agendas, 'agendas');
       expect(FirestoreCollections.bookingSlots, 'bookingSlots');
       expect(FirestoreCollections.fcmTokens, 'fcmTokens');
     });

@@ -15,12 +15,18 @@ import 'package:mentorio/features/mentors/domain/usecases/get_mentors_usecase.da
 import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
 import 'package:mentorio/features/onboarding/presentation/controllers/onboarding_controller.dart';
 import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:mentorio/features/sessions/data/datasources/agenda_local_datasource.dart';
 import 'package:mentorio/features/sessions/data/datasources/session_local_datasource.dart';
+import 'package:mentorio/features/sessions/data/repositories/agenda_firestore_repository.dart';
+import 'package:mentorio/features/sessions/data/repositories/agenda_repository_impl.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_firestore_repository.dart';
 import 'package:mentorio/features/sessions/data/repositories/session_repository_impl.dart';
+import 'package:mentorio/features/sessions/domain/repositories/agenda_repository.dart';
 import 'package:mentorio/features/sessions/domain/repositories/session_repository.dart';
 import 'package:mentorio/features/sessions/domain/usecases/book_meeting_usecase.dart';
 import 'package:mentorio/features/sessions/domain/usecases/get_sessions_usecase.dart';
+import 'package:mentorio/features/sessions/domain/usecases/save_agenda_usecase.dart';
+import 'package:mentorio/features/sessions/presentation/controllers/agenda_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
@@ -36,9 +42,11 @@ class AppDependencies {
     required this.notificationService,
     required this.mentorRepository,
     required this.sessionRepository,
+    required this.agendaRepository,
     required this.getMentorsUseCase,
     required this.getSessionsUseCase,
     required this.bookMeetingUseCase,
+    required this.saveAgendaUseCase,
     required this.roleController,
     required this.authController,
     required this.onboardingController,
@@ -48,6 +56,7 @@ class AppDependencies {
     required this.mentorsController,
     required this.sessionsController,
     required this.bookingController,
+    required this.agendaController,
   });
 
   factory AppDependencies.create({
@@ -58,6 +67,7 @@ class AppDependencies {
     NotificationService? notificationService,
     MentorLocalDataSource? mentorDataSource,
     SessionLocalDataSource? sessionDataSource,
+    AgendaLocalDataSource? agendaDataSource,
     UserRole initialRole = UserRole.user,
     bool initialOnboardingCompleted = false,
     bool useFirestore = false,
@@ -93,9 +103,20 @@ class AppDependencies {
             logger: resolvedLogger,
           );
 
+    final AgendaRepository agendaRepository = useFirestore
+        ? AgendaFirestoreRepository(
+            firestoreService: resolvedFirebase.firestore,
+          )
+        : AgendaRepositoryImpl(
+            localDataSource:
+                agendaDataSource ?? const InMemoryAgendaLocalDataSource(),
+            logger: resolvedLogger,
+          );
+
     final getMentorsUseCase = GetMentorsUseCase(mentorRepository);
     final getSessionsUseCase = GetSessionsUseCase(sessionRepository);
     final bookMeetingUseCase = BookMeetingUseCase(sessionRepository);
+    final saveAgendaUseCase = SaveAgendaUseCase(agendaRepository);
     final resolvedRoleController = UserRoleController(
       storage: resolvedStorage,
       initialRole: initialRole,
@@ -114,9 +135,11 @@ class AppDependencies {
       notificationService: resolvedNotifications,
       mentorRepository: mentorRepository,
       sessionRepository: sessionRepository,
+      agendaRepository: agendaRepository,
       getMentorsUseCase: getMentorsUseCase,
       getSessionsUseCase: getSessionsUseCase,
       bookMeetingUseCase: bookMeetingUseCase,
+      saveAgendaUseCase: saveAgendaUseCase,
       roleController: resolvedRoleController,
       authController: resolvedAuthController,
       onboardingController: OnboardingController(
@@ -149,6 +172,12 @@ class AppDependencies {
         sessionRepository: sessionRepository,
         bookMeetingUseCase: bookMeetingUseCase,
       ),
+      agendaController: AgendaController(
+        agendaRepository: agendaRepository,
+        saveAgendaUseCase: saveAgendaUseCase,
+        authController: resolvedAuthController,
+        roleController: resolvedRoleController,
+      ),
     );
   }
 
@@ -159,9 +188,11 @@ class AppDependencies {
   final NotificationService notificationService;
   final MentorRepository mentorRepository;
   final SessionRepository sessionRepository;
+  final AgendaRepository agendaRepository;
   final GetMentorsUseCase getMentorsUseCase;
   final GetSessionsUseCase getSessionsUseCase;
   final BookMeetingUseCase bookMeetingUseCase;
+  final SaveAgendaUseCase saveAgendaUseCase;
   final UserRoleController roleController;
   final AuthController authController;
   final OnboardingController onboardingController;
@@ -171,6 +202,7 @@ class AppDependencies {
   final MentorsController mentorsController;
   final SessionsController sessionsController;
   final BookingController bookingController;
+  final AgendaController agendaController;
 
   void dispose() {
     roleController.dispose();
@@ -182,6 +214,7 @@ class AppDependencies {
     mentorsController.dispose();
     sessionsController.dispose();
     bookingController.dispose();
+    agendaController.dispose();
     firebaseService.dispose();
   }
 }

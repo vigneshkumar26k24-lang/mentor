@@ -9,11 +9,13 @@ import 'package:mentorio/shared/widgets/app_status_badge.dart';
 class SessionCard extends StatelessWidget {
   const SessionCard({
     required this.session,
+    this.hasAgenda = false,
     this.onTap,
     super.key,
   });
 
   final MentorshipSession session;
+  final bool hasAgenda;
   final VoidCallback? onTap;
 
   @override
@@ -90,6 +92,12 @@ class SessionCard extends StatelessWidget {
                       ],
                     ),
                     AppStatusBadge(label: label, tone: tone),
+                    if (hasAgenda)
+                      const AppStatusBadge(
+                        label: 'Agenda',
+                        tone: AppStatusTone.neutral,
+                        icon: Icons.fact_check_outlined,
+                      ),
                   ],
                 ),
               ],

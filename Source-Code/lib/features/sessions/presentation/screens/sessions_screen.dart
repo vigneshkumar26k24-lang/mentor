@@ -3,6 +3,7 @@ import 'package:mentorio/core/errors/result.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/core/utils/date_formatter.dart';
 import 'package:mentorio/features/sessions/domain/entities/mentorship_session.dart';
+import 'package:mentorio/features/sessions/presentation/controllers/agenda_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/sessions/presentation/widgets/session_card.dart';
 import 'package:mentorio/shared/widgets/app_button.dart';
@@ -16,13 +17,17 @@ import 'package:mentorio/shared/widgets/responsive_layout.dart';
 class SessionsScreen extends StatefulWidget {
   const SessionsScreen({
     required this.controller,
+    this.agendaController,
     this.onBookMeeting,
+    this.onOpenAgenda,
     this.onSessionCancelled,
     super.key,
   });
 
   final SessionsController controller;
+  final AgendaController? agendaController;
   final VoidCallback? onBookMeeting;
+  final ValueChanged<MentorshipSession>? onOpenAgenda;
   final VoidCallback? onSessionCancelled;
 
   @override
@@ -35,6 +40,12 @@ class _SessionsScreenState extends State<SessionsScreen> {
     super.initState();
     if (widget.controller.sessions == null && !widget.controller.isLoading) {
       widget.controller.loadSessions();
+    }
+    final agendas = widget.agendaController;
+    if (agendas != null &&
+        agendas.agendasBySessionId.isEmpty &&
+        !agendas.isLoading) {
+      agendas.loadAllAgendas();
     }
   }
 
@@ -108,6 +119,19 @@ class _SessionsScreenState extends State<SessionsScreen> {
                   spacing: AppSpacing.md,
                   runSpacing: AppSpacing.sm,
                   children: <Widget>[
+                    if (widget.onOpenAgenda != null)
+                      AppButton(
+                        label: (widget.agendaController?.hasAgenda(session.id) ??
+                                false)
+                            ? 'View Agenda'
+                            : 'Create Agenda',
+                        icon: Icons.fact_check_outlined,
+                        variant: AppButtonVariant.tonal,
+                        onPressed: () {
+                          Navigator.of(sheetContext).pop();
+                          widget.onOpenAgenda!(session);
+                        },
+                      ),
                     if (session.blocksAvailability)
                       AppButton(
                         label: 'Cancel Meeting',
@@ -175,7 +199,12 @@ class _SessionsScreenState extends State<SessionsScreen> {
           const SizedBox(height: AppSpacing.lg),
           Expanded(
             child: ListenableBuilder(
-              listenable: widget.controller,
+              listenable: widget.agendaController != null
+                  ? Listenable.merge(<Listenable>[
+                      widget.controller,
+                      widget.agendaController!,
+                    ])
+                  : widget.controller,
               builder: (context, _) {
                 final sessions = widget.controller.sessions;
                 return AsyncStateView<List<MentorshipSession>>(
@@ -195,8 +224,12 @@ class _SessionsScreenState extends State<SessionsScreen> {
                           const SizedBox(height: AppSpacing.md),
                       itemBuilder: (context, index) {
                         final session = items[index];
+                        final hasAgenda =
+                            widget.agendaController?.hasAgenda(session.id) ??
+                                false;
                         return SessionCard(
                           session: session,
+                          hasAgenda: hasAgenda,
                           onTap: () => _showSessionDetails(session),
                         );
                       },

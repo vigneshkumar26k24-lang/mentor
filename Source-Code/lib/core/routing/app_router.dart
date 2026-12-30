@@ -27,9 +27,12 @@ import 'package:mentorio/features/onboarding/presentation/screens/splash_screen.
 import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:mentorio/features/profile/presentation/screens/profile_screen.dart';
+import 'package:mentorio/features/sessions/presentation/controllers/agenda_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/booking_controller.dart';
 import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
 import 'package:mentorio/features/sessions/presentation/screens/book_meeting_screen.dart';
+import 'package:mentorio/features/sessions/presentation/screens/meeting_agenda_editor_screen.dart';
+import 'package:mentorio/features/sessions/presentation/screens/meeting_agenda_screen.dart';
 import 'package:mentorio/features/sessions/presentation/screens/sessions_screen.dart';
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 import 'package:mentorio/features/settings/presentation/screens/settings_screen.dart';
@@ -245,7 +248,10 @@ abstract final class AppRouter {
                     final homeController = context.read<HomeController>();
                     return SessionsScreen(
                       controller: context.read<SessionsController>(),
+                      agendaController: context.read<AgendaController>(),
                       onBookMeeting: () => context.go(AppRoutes.bookMeeting),
+                      onOpenAgenda: (session) =>
+                          context.go(AppRoutes.meetingAgenda(session.id)),
                       onSessionCancelled: () =>
                           unawaited(homeController.loadDashboard()),
                     );
@@ -274,6 +280,46 @@ abstract final class AppRouter {
                           },
                         );
                       },
+                    ),
+                    GoRoute(
+                      path: ':sessionId/agenda',
+                      builder: (context, state) {
+                        final sessionId =
+                            state.pathParameters['sessionId'] ?? '';
+                        return MeetingAgendaScreen(
+                          sessionId: sessionId,
+                          agendaController: context.read<AgendaController>(),
+                          sessionsController:
+                              context.read<SessionsController>(),
+                          onBack: () => context.go(AppRoutes.sessions),
+                          onEditAgenda: () => context
+                              .go(AppRoutes.editMeetingAgenda(sessionId)),
+                        );
+                      },
+                      routes: <RouteBase>[
+                        GoRoute(
+                          path: 'edit',
+                          builder: (context, state) {
+                            final sessionId =
+                                state.pathParameters['sessionId'] ?? '';
+                            final auth = context.read<AuthController>();
+                            final ownerId =
+                                auth.currentUser?.uid ?? 'demo-user';
+                            return MeetingAgendaEditorScreen(
+                              sessionId: sessionId,
+                              ownerId: ownerId,
+                              agendaController:
+                                  context.read<AgendaController>(),
+                              sessionsController:
+                                  context.read<SessionsController>(),
+                              onCancel: () => context
+                                  .go(AppRoutes.meetingAgenda(sessionId)),
+                              onSaved: (_) => context
+                                  .go(AppRoutes.meetingAgenda(sessionId)),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ],
                 ),
