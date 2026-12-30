@@ -1,6 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mentorio/core/config/app_config.dart';
+import 'package:mentorio/core/services/firebase_service.dart';
 import 'package:mentorio/core/services/logger_service.dart';
+import 'package:mentorio/core/services/notification_service.dart';
 import 'package:mentorio/core/services/storage_service.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
 import 'package:mentorio/features/mentors/data/datasources/mentor_local_datasource.dart';
@@ -16,12 +18,14 @@ import 'package:mentorio/features/sessions/presentation/controllers/sessions_con
 import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
 
 /// Composition root wiring core services, repositories, use cases,
-/// and presentation controllers together for clean dependency injection.
+/// and presentation controllers together for `MultiProvider` injection.
 class AppDependencies {
   AppDependencies({
     required this.config,
     required this.logger,
     required this.storage,
+    required this.firebaseService,
+    required this.notificationService,
     required this.mentorRepository,
     required this.sessionRepository,
     required this.getMentorsUseCase,
@@ -36,13 +40,21 @@ class AppDependencies {
     AppConfig? config,
     LoggerService? logger,
     StorageService? storage,
+    FirebaseService? firebaseService,
+    NotificationService? notificationService,
     MentorLocalDataSource? mentorDataSource,
     SessionLocalDataSource? sessionDataSource,
   }) {
     final resolvedConfig = config ?? AppConfig.development();
     final resolvedLogger =
         logger ?? AppLogger(enabled: resolvedConfig.enableLogging);
-    final resolvedStorage = storage ?? InMemoryStorageService();
+    final resolvedStorage = storage ?? SharedPreferencesStorageService();
+    final resolvedFirebase =
+        firebaseService ?? FirebaseService(logger: resolvedLogger);
+    final resolvedNotifications = notificationService ??
+        (kIsWeb
+            ? const NoOpNotificationService()
+            : LocalNotificationService(logger: resolvedLogger));
 
     final mentorRepository = MentorRepositoryImpl(
       localDataSource:
@@ -62,6 +74,8 @@ class AppDependencies {
       config: resolvedConfig,
       logger: resolvedLogger,
       storage: resolvedStorage,
+      firebaseService: resolvedFirebase,
+      notificationService: resolvedNotifications,
       mentorRepository: mentorRepository,
       sessionRepository: sessionRepository,
       getMentorsUseCase: getMentorsUseCase,
@@ -83,6 +97,8 @@ class AppDependencies {
   final AppConfig config;
   final LoggerService logger;
   final StorageService storage;
+  final FirebaseService firebaseService;
+  final NotificationService notificationService;
   final MentorRepository mentorRepository;
   final SessionRepository sessionRepository;
   final GetMentorsUseCase getMentorsUseCase;
@@ -98,26 +114,4 @@ class AppDependencies {
     mentorsController.dispose();
     sessionsController.dispose();
   }
-}
-
-/// Exposes [AppDependencies] to the widget tree without global singletons.
-class AppDependenciesScope extends InheritedWidget {
-  const AppDependenciesScope({
-    required this.dependencies,
-    required super.child,
-    super.key,
-  });
-
-  final AppDependencies dependencies;
-
-  static AppDependencies of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<AppDependenciesScope>();
-    assert(scope != null, 'AppDependenciesScope not found in widget tree.');
-    return scope!.dependencies;
-  }
-
-  @override
-  bool updateShouldNotify(AppDependenciesScope oldWidget) =>
-      dependencies != oldWidget.dependencies;
 }

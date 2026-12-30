@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mentorio/app/app.dart';
 import 'package:mentorio/app/app_dependencies.dart';
 import 'package:mentorio/core/services/logger_service.dart';
+import 'package:mentorio/core/services/notification_service.dart';
+import 'package:mentorio/core/services/storage_service.dart';
 import 'package:mentorio/features/mentors/data/datasources/mentor_local_datasource.dart';
 import 'package:mentorio/features/sessions/data/datasources/session_local_datasource.dart';
 
@@ -10,6 +12,8 @@ void main() {
   AppDependencies createTestDependencies() {
     return AppDependencies.create(
       logger: const AppLogger(enabled: false),
+      storage: InMemoryStorageService(),
+      notificationService: const NoOpNotificationService(),
       mentorDataSource: const InMemoryMentorLocalDataSource(
         simulatedDelay: Duration.zero,
       ),
@@ -29,6 +33,7 @@ void main() {
 
     expect(find.text('Welcome to Mentorio'), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Weekly Learning Hours'), findsOneWidget);
 
     await tester.tap(find.text('Mentors').first);
     await tester.pumpAndSettle();

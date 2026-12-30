@@ -4,6 +4,7 @@ import 'package:mentorio/core/theme/app_colors.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/core/utils/responsive.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
+import 'package:mentorio/features/home/presentation/widgets/progress_chart_card.dart';
 import 'package:mentorio/features/home/presentation/widgets/quick_action_card.dart';
 import 'package:mentorio/features/home/presentation/widgets/stat_metric_card.dart';
 import 'package:mentorio/features/sessions/presentation/widgets/session_card.dart';
@@ -72,6 +73,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       data: data,
                       columns: isMobile ? 1 : 3,
                     ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const ProgressChartCard(),
                     const SizedBox(height: AppSpacing.xl),
                     AppSectionHeader(
                       title: 'Next Up',

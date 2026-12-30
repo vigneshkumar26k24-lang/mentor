@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:form_builder_validators/form_builder_validators.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mentorio/app/app_dependencies.dart';
 import 'package:mentorio/core/config/app_constants.dart';
 import 'package:mentorio/core/routing/app_router.dart';
-import 'package:mentorio/core/routing/app_routes.dart';
 import 'package:mentorio/core/theme/app_theme.dart';
+import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
+import 'package:mentorio/features/mentors/presentation/controllers/mentors_controller.dart';
+import 'package:mentorio/features/sessions/presentation/controllers/sessions_controller.dart';
+import 'package:mentorio/features/settings/presentation/controllers/theme_controller.dart';
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 
-/// Root widget configuring Material 3 theming, localization, and routing.
-class MentorioApp extends StatelessWidget {
+/// Root widget configuring `MultiProvider`, `go_router`, Material 3 theming,
+/// and localization delegates (including `FormBuilderLocalizations`).
+class MentorioApp extends StatefulWidget {
   const MentorioApp({
     required this.dependencies,
     super.key,
@@ -16,20 +24,53 @@ class MentorioApp extends StatelessWidget {
   final AppDependencies dependencies;
 
   @override
+  State<MentorioApp> createState() => _MentorioAppState();
+}
+
+class _MentorioAppState extends State<MentorioApp> {
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = AppRouter.createRouter();
+  }
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AppDependenciesScope(
-      dependencies: dependencies,
-      child: ListenableBuilder(
-        listenable: dependencies.themeController,
-        builder: (context, _) {
-          return MaterialApp(
+    final dependencies = widget.dependencies;
+
+    return MultiProvider(
+      providers: <SingleChildWidget>[
+        Provider<AppDependencies>.value(value: dependencies),
+        ChangeNotifierProvider<ThemeController>.value(
+          value: dependencies.themeController,
+        ),
+        ChangeNotifierProvider<HomeController>.value(
+          value: dependencies.homeController,
+        ),
+        ChangeNotifierProvider<MentorsController>.value(
+          value: dependencies.mentorsController,
+        ),
+        ChangeNotifierProvider<SessionsController>.value(
+          value: dependencies.sessionsController,
+        ),
+      ],
+      child: Consumer<ThemeController>(
+        builder: (context, themeController, _) {
+          return MaterialApp.router(
             title: AppConstants.appName,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,
-            themeMode: dependencies.themeController.themeMode,
-            initialRoute: AppRoutes.home,
-            onGenerateRoute: AppRouter.onGenerateRoute,
+            themeMode: themeController.themeMode,
+            routerConfig: _router,
             supportedLocales: const <Locale>[
               Locale('en', 'US'),
             ],
@@ -37,6 +78,7 @@ class MentorioApp extends StatelessWidget {
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
+              FormBuilderLocalizations.delegate,
             ],
           );
         },
