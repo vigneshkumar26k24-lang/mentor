@@ -61,8 +61,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to Mentorio'), findsOneWidget);
     expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Upcoming Mentor Meetings'), findsOneWidget);
+    expect(find.text('Pending Tasks'), findsOneWidget);
+    expect(find.text('Completed Meetings'), findsOneWidget);
+    expect(find.text('Recent Activities'), findsOneWidget);
     expect(find.text('Weekly Learning Hours'), findsOneWidget);
 
     await tester.tap(find.text('Mentors').first);

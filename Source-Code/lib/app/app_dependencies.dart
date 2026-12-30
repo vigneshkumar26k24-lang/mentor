@@ -126,6 +126,9 @@ class AppDependencies {
       homeController: HomeController(
         getMentorsUseCase: getMentorsUseCase,
         getSessionsUseCase: getSessionsUseCase,
+        firebaseService: resolvedFirebase,
+        authController: resolvedAuthController,
+        logger: resolvedLogger,
       ),
       mentorsController: MentorsController(
         getMentorsUseCase: getMentorsUseCase,

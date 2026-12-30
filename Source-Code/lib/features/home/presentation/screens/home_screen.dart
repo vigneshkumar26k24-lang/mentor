@@ -4,17 +4,21 @@ import 'package:mentorio/core/theme/app_colors.dart';
 import 'package:mentorio/core/theme/app_spacing.dart';
 import 'package:mentorio/core/utils/responsive.dart';
 import 'package:mentorio/features/home/presentation/controllers/home_controller.dart';
+import 'package:mentorio/features/home/presentation/widgets/dashboard_feed_widgets.dart';
 import 'package:mentorio/features/home/presentation/widgets/progress_chart_card.dart';
 import 'package:mentorio/features/home/presentation/widgets/quick_action_card.dart';
 import 'package:mentorio/features/home/presentation/widgets/stat_metric_card.dart';
+import 'package:mentorio/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:mentorio/features/sessions/presentation/widgets/session_card.dart';
 import 'package:mentorio/shared/widgets/app_card.dart';
 import 'package:mentorio/shared/widgets/app_section_header.dart';
 import 'package:mentorio/shared/widgets/async_state_view.dart';
 import 'package:mentorio/shared/widgets/responsive_layout.dart';
+import 'package:provider/provider.dart';
 
-/// Mentorio overview dashboard designed for clarity, comfort, and
-/// responsiveness across Android phones, tablets, and Web desktop.
+/// Personalized Mentorio user dashboard displaying upcoming mentor meetings,
+/// completed meetings, pending tasks, and recent activities from live
+/// Firebase Cloud Firestore streams (with local fallback in demo mode).
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     required this.controller,
@@ -42,15 +46,39 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  String _greetingForNow() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Good morning';
+    }
+    if (hour < 17) {
+      return 'Good afternoon';
+    }
+    return 'Good evening';
+  }
+
+  String _firstName(BuildContext context) {
+    final profileController = context.watch<ProfileController?>();
+    final fullName = profileController?.profile.name.trim() ?? '';
+    if (fullName.isEmpty) {
+      return '';
+    }
+    return fullName.split(RegExp(r'\s+')).first;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final screenType = Responsive.of(context);
     final metricColumns = switch (screenType) {
-      DeviceScreenType.desktop => 3,
+      DeviceScreenType.desktop => 4,
       DeviceScreenType.tablet => 2,
       DeviceScreenType.mobile => 1,
     };
+    final firstName = _firstName(context);
+    final greeting = firstName.isNotEmpty
+        ? '${_greetingForNow()}, $firstName'
+        : 'Welcome to ${AppConstants.appName}';
 
     return ResponsiveContentContainer(
       child: ListenableBuilder(
@@ -62,45 +90,164 @@ class _HomeScreenState extends State<HomeScreen> {
             errorMessage: widget.controller.errorMessage,
             onRetry: widget.controller.loadDashboard,
             builder: (context, data) {
+              final pendingTasks = data.pendingTasks;
+
               return SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     _WelcomeBanner(
+                      greeting: greeting,
+                      isLiveFirebase: data.isLiveFirebase,
+                      upcomingCount: data.upcomingSessionCount,
+                      pendingTaskCount: data.pendingTaskCount,
                       onExploreMentors: widget.onExploreMentors,
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     const AppSectionHeader(
                       title: 'Overview',
-                      subtitle: 'Your mentorship snapshot for this week.',
+                      subtitle: 'Your live mentorship summary.',
                     ),
                     const SizedBox(height: AppSpacing.md),
                     _MetricsGrid(
                       data: data,
                       columns: metricColumns,
                     ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const ProgressChartCard(),
                     const SizedBox(height: AppSpacing.xl),
+
+                    // --- Upcoming Mentor Meetings ---
                     AppSectionHeader(
-                      title: 'Next Up',
+                      title: 'Upcoming Mentor Meetings',
+                      subtitle: data.upcomingSessionCount == 0
+                          ? 'No meetings scheduled yet.'
+                          : '${data.upcomingSessionCount} scheduled meeting(s).',
                       actionLabel: 'View all',
                       onActionPressed: widget.onOpenSessions,
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    if (data.nextSession != null)
-                      SessionCard(
-                        session: data.nextSession!,
-                        onTap: widget.onOpenSessions,
+                    if (data.upcomingSessions.isNotEmpty)
+                      Column(
+                        children: <Widget>[
+                          for (var i = 0;
+                              i < data.upcomingSessions.take(2).length;
+                              i++) ...<Widget>[
+                            SessionCard(
+                              session: data.upcomingSessions[i],
+                              onTap: widget.onOpenSessions,
+                            ),
+                            if (i < data.upcomingSessions.take(2).length - 1)
+                              const SizedBox(height: AppSpacing.md),
+                          ],
+                        ],
                       )
                     else
                       AppCard(
                         child: Text(
-                          'No upcoming sessions scheduled yet.',
+                          'No upcoming mentor meetings yet. Browse mentors to schedule one.',
                           style: theme.textTheme.bodyLarge,
                         ),
                       ),
                     const SizedBox(height: AppSpacing.xl),
+
+                    // --- Pending Tasks ---
+                    AppSectionHeader(
+                      title: 'Pending Tasks',
+                      subtitle: pendingTasks.isEmpty
+                          ? 'All caught up! Great job.'
+                          : '${pendingTasks.length} action item(s) waiting for you.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (data.tasks.isEmpty)
+                      AppCard(
+                        child: Text(
+                          'No tasks assigned yet.',
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                      )
+                    else
+                      Column(
+                        children: <Widget>[
+                          for (var i = 0; i < data.tasks.length; i++) ...<Widget>[
+                            TaskItemCard(
+                              task: data.tasks[i],
+                              onToggle: () => widget.controller
+                                  .toggleTask(data.tasks[i].id),
+                            ),
+                            if (i < data.tasks.length - 1)
+                              const SizedBox(height: AppSpacing.sm),
+                          ],
+                        ],
+                      ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // --- Completed Meetings ---
+                    AppSectionHeader(
+                      title: 'Completed Meetings',
+                      subtitle: data.completedSessionCount == 0
+                          ? 'Completed meetings will appear here.'
+                          : '${data.completedSessionCount} meeting(s) completed.',
+                      actionLabel: 'History',
+                      onActionPressed: widget.onOpenSessions,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    if (data.completedSessions.isNotEmpty)
+                      Column(
+                        children: <Widget>[
+                          for (var i = 0;
+                              i < data.completedSessions.take(2).length;
+                              i++) ...<Widget>[
+                            SessionCard(
+                              session: data.completedSessions[i],
+                              onTap: widget.onOpenSessions,
+                            ),
+                            if (i < data.completedSessions.take(2).length - 1)
+                              const SizedBox(height: AppSpacing.md),
+                          ],
+                        ],
+                      )
+                    else
+                      AppCard(
+                        child: Text(
+                          'No completed meetings recorded yet.',
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                      ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // --- Progress Chart ---
+                    const ProgressChartCard(),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // --- Recent Activities ---
+                    const AppSectionHeader(
+                      title: 'Recent Activities',
+                      subtitle: 'Latest updates from your mentorship journey.',
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppCard(
+                      child: data.recentActivities.isEmpty
+                          ? Text(
+                              'No recent activity yet.',
+                              style: theme.textTheme.bodyLarge,
+                            )
+                          : Column(
+                              children: <Widget>[
+                                for (var i = 0;
+                                    i < data.recentActivities.take(5).length;
+                                    i++) ...<Widget>[
+                                  ActivityFeedItem(
+                                    activity: data.recentActivities[i],
+                                  ),
+                                  if (i <
+                                      data.recentActivities.take(5).length - 1)
+                                    const Divider(),
+                                ],
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+
+                    // --- Quick Actions ---
                     const AppSectionHeader(
                       title: 'Quick Actions',
                       subtitle: 'Choose a task below to get started.',
@@ -125,8 +272,18 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _WelcomeBanner extends StatelessWidget {
-  const _WelcomeBanner({required this.onExploreMentors});
+  const _WelcomeBanner({
+    required this.greeting,
+    required this.isLiveFirebase,
+    required this.upcomingCount,
+    required this.pendingTaskCount,
+    required this.onExploreMentors,
+  });
 
+  final String greeting;
+  final bool isLiveFirebase;
+  final int upcomingCount;
+  final int pendingTaskCount;
   final VoidCallback onExploreMentors;
 
   @override
@@ -151,15 +308,55 @@ class _WelcomeBanner extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha(42),
+                    borderRadius: AppRadius.fullBorder,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xxs,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          isLiveFirebase
+                              ? Icons.cloud_done_rounded
+                              : Icons.cloud_off_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          isLiveFirebase ? 'Live Firebase' : 'Demo Data',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
             Text(
-              'Welcome to ${AppConstants.appName}',
+              greeting,
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: Colors.white,
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.xs),
             Text(
-              '${AppConstants.appTagline}. Simple navigation, large buttons, and clear typography for every screen.',
+              'You have $upcomingCount upcoming meeting(s) and $pendingTaskCount pending task(s).',
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: Colors.white.withAlpha(242),
               ),
@@ -202,22 +399,28 @@ class _MetricsGrid extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cards = <Widget>[
       StatMetricCard(
-        label: 'Available Mentors',
-        value: data.activeMentorCount.toString(),
-        icon: Icons.people_outline_rounded,
-        accentColor: isDark ? AppColors.primaryLight : AppColors.primary,
-      ),
-      StatMetricCard(
-        label: 'Upcoming Sessions',
+        label: 'Upcoming Meetings',
         value: data.upcomingSessionCount.toString(),
         icon: Icons.schedule_rounded,
         accentColor: isDark ? AppColors.secondaryLight : AppColors.secondary,
       ),
       StatMetricCard(
-        label: 'Completed Sessions',
+        label: 'Completed Meetings',
         value: data.completedSessionCount.toString(),
         icon: Icons.task_alt_rounded,
         accentColor: isDark ? AppColors.successDark : AppColors.success,
+      ),
+      StatMetricCard(
+        label: 'Pending Tasks',
+        value: data.pendingTaskCount.toString(),
+        icon: Icons.checklist_rounded,
+        accentColor: isDark ? AppColors.warningDark : AppColors.warning,
+      ),
+      StatMetricCard(
+        label: 'Available Mentors',
+        value: data.activeMentorCount.toString(),
+        icon: Icons.people_outline_rounded,
+        accentColor: isDark ? AppColors.primaryLight : AppColors.primary,
       ),
     ];
 

@@ -10,6 +10,11 @@ abstract final class FirestoreCollections {
   static const String sessions = 'sessions';
   static const String messages = 'messages';
   static const String fcmTokens = 'fcmTokens';
+  static const String tasks = 'tasks';
+  static const String activities = 'activities';
+
+  static String userTasks(String userId) => '$users/$userId/$tasks';
+  static String userActivities(String userId) => '$users/$userId/$activities';
 }
 
 /// Connects Cloud Firestore with offline persistence enabled for Android & Web.
@@ -148,8 +153,20 @@ class FirestoreService {
     }
   }
 
-  Stream<List<Map<String, dynamic>>> watchCollection(String collection) {
-    return instance.collection(collection).snapshots().map(
+  Stream<List<Map<String, dynamic>>> watchCollection(
+    String collection, {
+    String? whereField,
+    Object? isEqualTo,
+    int? limit,
+  }) {
+    Query<Map<String, dynamic>> query = instance.collection(collection);
+    if (whereField != null && isEqualTo != null) {
+      query = query.where(whereField, isEqualTo: isEqualTo);
+    }
+    if (limit != null) {
+      query = query.limit(limit);
+    }
+    return query.snapshots().map(
           (snapshot) => snapshot.docs
               .map(
                 (doc) => <String, dynamic>{
